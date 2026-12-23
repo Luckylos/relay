@@ -1,18 +1,14 @@
 /**
  * Codex ingress.
  *
- * Synthesizes Codex identity before egress: the callers are not Codex, but the
- * upstream channel gates on Codex-shaped traffic, so `user-agent`, `originator`,
- * the `x-codex-*` header set and a `client_metadata` body field are projected
- * from one resolved identity. Keeping header and body projection behind a single
- * `ResolvedIdentity` is what prevents the two from drifting apart, which is
- * exactly the mismatch a deep-inspection gate keys on.
+ * Projects Codex headers and missing client_metadata from the same identity.
+ * The request model is read during the existing JSON pass.
  *
  * Everything else -- the relay envelope, signing, target parsing, bounded body,
  * redirect rewriting -- is the shared pipeline.
  */
 import { readIdentityConfig, type IdentityEnv, type IdentityConfig } from "./config";
-import { projectIdentity, resolveIdentity } from "./identity";
+import { projectRequest, resolveIdentity } from "./identity";
 import { createRelayHandler, type PipelineEnv } from "./pipeline";
 
 export interface Env extends IdentityEnv, PipelineEnv {
@@ -41,10 +37,7 @@ const worker = createRelayHandler<Env>({
   maxBodyBytes: (env) => env.CODEX_PROXY_MAX_BODY_BYTES,
   projectRequest: (request, body, env) => {
     const identity = resolveIdentity(request.headers, identityConfig(env));
-    return {
-      headers: projectIdentity(identity, request.headers),
-      body: identity.ensureBodyMetadata(request.headers.get("content-type"), body),
-    };
+    return projectRequest(identity, request.headers, body);
   },
 });
 

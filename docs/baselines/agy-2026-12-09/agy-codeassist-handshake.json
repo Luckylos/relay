@@ -1,0 +1,585 @@
+{
+  "schema_version": 1,
+  "client": "agy",
+  "client_family": "antigravity-cli",
+  "version": "1.5.27",
+  "binary_path": "/root/.local/share/magpie-agy-cli/agy",
+  "binary_sha256": "fc82b2d1a2bd7e70eca6aca6e77094cc05026be44ded2de33019f5cb5749ae10",
+  "platform": "linux/amd64",
+  "collected_at_utc": "2026-12-09T00:00:00Z",
+  "evidence": "controlled-runtime-capture",
+  "coverage": "handshake only: loadCodeAssist, oauth2 userinfo, fetchAvailableModels, retrieveUserQuotaSummary, fetchAdminControls, fetchUserInfo, listExperiments. streamGenerateContent was NOT reached.",
+  "isolation": {
+    "mechanism": "unshare --user --map-root-user --net: loopback only, no default route",
+    "home": "fresh synthetic HOME, deleted after the run",
+    "credential": "synthetic token file synthesized by the collector; the real machine credential was never read or copied",
+    "interception": "local CONNECT proxy terminating TLS with a throwaway private CA delivered via AGY_CA_CERT and SSL_CERT_FILE",
+    "certificate_verification": "enabled, never disabled",
+    "sni": "real upstream hostname preserved (the proxy sees the CONNECT authority)"
+  },
+  "tls_conditions": {
+    "server": "python ssl, TLS >= 1.2",
+    "server_alpn": "http/1.1 forced",
+    "verification_disabled": false,
+    "client_ja4": "not measured here"
+  },
+  "identity_summary": {
+    "user_agent": "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)",
+    "identity_headers": [
+      "user-agent"
+    ],
+    "credential_headers": [
+      "authorization"
+    ],
+    "transport_headers": [
+      "host",
+      "content-length",
+      "content-type",
+      "accept-encoding"
+    ],
+    "absent_headers_of_note": [
+      "x-goog-api-client",
+      "x-goog-api-key",
+      "x-goog-user-project",
+      "x-antigravity-csrf-token",
+      "x-goog-request-reason",
+      "x-goog-request-params"
+    ]
+  },
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "38"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "metadata"
+      ],
+      "body_json": {
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/oauth2/v2/userinfo",
+      "headers": [
+        [
+          "Host",
+          "www.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "Go-http-client/1.1"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": null,
+      "body_json": null
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "85"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "cloudaicompanionProject",
+        "metadata"
+      ],
+      "body_json": {
+        "cloudaicompanionProject": "synthetic-project",
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:retrieveUserQuotaSummary",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:fetchAdminControls",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:fetchAvailableModels",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:fetchUserInfo",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "38"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "metadata"
+      ],
+      "body_json": {
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "85"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "cloudaicompanionProject",
+        "metadata"
+      ],
+      "body_json": {
+        "cloudaicompanionProject": "synthetic-project",
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:fetchUserInfo",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:listExperiments",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/oauth2/v2/userinfo",
+      "headers": [
+        [
+          "Host",
+          "www.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "Go-http-client/1.1"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": null,
+      "body_json": null
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:listExperiments",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "31"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "project"
+      ],
+      "body_json": {
+        "project": "synthetic-project"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "38"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "metadata"
+      ],
+      "body_json": {
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1internal:loadCodeAssist",
+      "headers": [
+        [
+          "Host",
+          "daily-cloudcode-pa.googleapis.com"
+        ],
+        [
+          "User-Agent",
+          "antigravity/cli/1.5.27 (aidev_client; os_type=linux; arch=amd64; cl=1039158183; auth_method=consumer)"
+        ],
+        [
+          "Content-Length",
+          "85"
+        ],
+        [
+          "Authorization",
+          "<caller-supplied Bearer credential: value not recorded>"
+        ],
+        [
+          "Content-Type",
+          "application/json"
+        ],
+        [
+          "Accept-Encoding",
+          "gzip"
+        ]
+      ],
+      "body_json_keys": [
+        "cloudaicompanionProject",
+        "metadata"
+      ],
+      "body_json": {
+        "cloudaicompanionProject": "synthetic-project",
+        "metadata": {
+          "ideType": "ANTIGRAVITY"
+        }
+      }
+    }
+  ]
+}

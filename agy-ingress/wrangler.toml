@@ -1,0 +1,42 @@
+# Antigravity CLI ingress, deployed as its own Cloudflare Worker from its own
+# package.
+#
+#   cd agy-ingress && npx wrangler deploy
+#
+# Self-contained by design: this package carries its own relay envelope and
+# signing code rather than importing another package's, so any of the Workers can
+# be built, deployed and rolled back on its own. Byte-identity with the shared
+# code is enforced by protocol/shared_drift.py; protocol conformance by
+# protocol/conformance.py, which drives every TypeScript implementation over the
+# same vectors.
+#
+# Its own Worker name and its own package, so this deployment can be rolled back
+# without touching either sibling.
+name = "agy-worker-relay"
+main = "src/index.ts"
+compatibility_date = "2026-08-19"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[vars]
+# Same relay, same key id as the other two Workers. The relay's KeyRing is keyed
+# by id, so a shared key means zero relay-side change and no service restart. The
+# tradeoff is that the relay cannot tell the three Workers apart, so none of them
+# can be revoked or rate-limited independently; splitting them later means
+# adding a key to the relay's config and restarting it.
+EGRESS_RELAY_URL = "https://relay.543822.xyz/v1/forward"
+EGRESS_RELAY_KEY_ID = "w-20260820"
+
+# Upstream allowlist, deliberately left EMPTY: every public HTTPS host is
+# reachable. This is an explicit operator decision, not a dropped value -- the
+# integration test asserts the binding is empty so it cannot be narrowed by
+# accident.
+#
+# It stays empty here even though a real client only ever talks to Google
+# Code Assist: the ingress is open to callers by design, and the target policy is
+# the relay's fail-closed SSRF check, not a per-Worker allowlist. Narrowing it to
+# *.googleapis.com would silently break callers that reach the same credential's
+# other surfaces (quota, userinfo) without buying anything the target policy does
+# not already enforce.
+ALLOWED_UPSTREAM_HOSTS = ""

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Byte-identity gate for the code both Worker packages carry.
+"""Byte-identity gate for the code every Worker package carries.
 
 Why this exists
 ---------------
-`codex-ingress/` and `claude-ingress/` each hold their own byte-identical
+`codex-ingress/`, `claude-ingress/` and `agy-ingress/` each hold their own
+byte-identical
 copy of the shared relay plumbing declared below. The
 duplication is deliberate and `protocol/conformance.py` already explains why --
 each package must install, test, build, deploy and roll back on its own, which a
@@ -25,7 +26,7 @@ gate is what keeps that true when it stops being remembered.
 
 What it does NOT do
 -------------------
-It does not require the two packages to be identical. Each has code the other
+It does not require the packages to be identical. Each has code the other
 must not carry -- `codex-ingress/src/identity.ts` projects an identity the Claude
 ingress deliberately leaves alone, and `claude-ingress/src/cloak/` shapes Claude
 Code requests the Codex ingress has no business emitting. Those live in
@@ -34,7 +35,7 @@ INTENTIONALLY_DIVERGENT with the reason, and the gate checks each one still
 differs -- an entry that has silently become identical is a stale exemption, and
 that is reported too.
 
-Adding a file to either package makes this gate fail until it is classified.
+Adding a file to any package makes this gate fail until it is classified.
 That is the point: the failure is the prompt to decide which of the three kinds
 of file it is, rather than defaulting to an unguarded copy.
 """
@@ -47,7 +48,7 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-PACKAGES = ("codex-ingress", "claude-ingress")
+PACKAGES = ("codex-ingress", "claude-ingress", "agy-ingress")
 
 # Directories that are build output or vendored code, not authored source.
 SKIP_DIRS = frozenset({"node_modules", "dist", ".wrangler", ".git", "coverage"})
@@ -103,6 +104,7 @@ INTENTIONALLY_DIVERGENT: dict[str, str] = {
     "test/worker.integration.test.ts": "asserts the ingress behaviour of its own package",
     "README.md": "documents the behaviour of its own Worker",
     "wrangler.toml": "separate deployment: own name, routes and bindings",
+    "wrangler.242117.toml": "isolated 242117 deployment: own Worker name and custom domain",
     ".env.example": "per-package local configuration",
     "package.json": "same dependencies, different package name",
     "package-lock.json": "lockfile of the above; identical tree, different root name",
@@ -132,6 +134,16 @@ PACKAGE_LOCAL: dict[str, dict[str, str]] = {
         "test/identity.test.ts": "covers the above",
         "test/open-ingress.test.ts": "Codex ingress admission",
         "test/relay-egress.test.ts": "Codex egress",
+    },
+    "agy-ingress": {
+        "src/cloak/body.ts": "Code Assist body shaping",
+        "src/cloak/endpoint.ts": "Code Assist endpoint classification",
+        "src/cloak/headers.ts": "Antigravity client header rebuild",
+        "src/cloak/index.ts": "cloak composition order",
+        "src/cloak/json.ts": "parsed-JSON narrowing for the agy cloak",
+        "src/cloak/profile.ts": "pinned Antigravity CLI profile",
+        "test/cloak.test.ts": "covers the cloak",
+        "test/ingress.test.ts": "agy ingress",
     },
     "claude-ingress": {
         "src/cloak/attribution.ts": "Claude Code billing attribution",

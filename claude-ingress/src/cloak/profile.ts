@@ -1,19 +1,9 @@
 /**
- * The Claude Code client profile this Worker presents upstream.
- *
- * Every value here was read out of the Bun-compiled `claude` native binary
- * (`@anthropic-ai/claude-code-linux-x64`), not from documentation and not from
- * another proxy's configuration. That distinction matters: the top-level
- * `@anthropic-ai/claude-code` npm package is only a platform installer, and the
- * registry's `@anthropic-ai/sdk@latest` is *not* the SDK the CLI ships (0.112.1
- * embedded versus 0.120.0 published at the time of capture). Taking either as
- * ground truth produces a profile that no real client sends.
- *
- * The profile is pinned as one unit rather than field by field. CLI version, SDK
- * version and the beta set drift together between releases -- 2.1.220 -> 2.1.231
- * moved the SDK from 0.94.0 to 0.112.1 and added three betas -- so bumping the
- * user-agent alone yields a combination that never shipped, which is a worse
- * fingerprint than an older but self-consistent one.
+ * Default identity headers follow the measured Claude 2.1.325 sdk-cli profile
+ * and its embedded SDK 0.128.0/runtime v26.12.1. Capture evidence lives under
+ * docs/baselines/cli-2026-11-16 in the parent repository. The existing body
+ * attribution uses this same profile; beta and body processing keep their
+ * original rules. Operator overrides retain the original trim/fallback rules.
  */
 
 /**
@@ -68,12 +58,12 @@ export interface CloakProfile {
  * release, which is why it is not bumped alongside the others.
  */
 export const DEFAULT_CLOAK_PROFILE: CloakProfile = {
-  cliVersion: "2.1.239",
-  sdkVersion: "0.112.1",
-  runtimeVersion: "v26.3.0",
+  cliVersion: "2.1.325",
+  sdkVersion: "0.128.0",
+  runtimeVersion: "v26.12.1",
   os: "Linux",
   arch: "x64",
-  entrypoint: "cli",
+  entrypoint: "sdk-cli",
   anthropicVersion: "2023-06-01",
   timeoutSeconds: "600",
   identitySalt: "claude-worker-relay/v1",

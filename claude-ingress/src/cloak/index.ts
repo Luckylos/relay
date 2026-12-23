@@ -69,7 +69,13 @@ export async function projectClaudeRequest(
   );
 
   return {
-    headers: buildCloakHeaders(request.headers, profile, betaHeader, endpoint),
+    headers: buildCloakHeaders(
+      request.headers,
+      profile,
+      betaHeader,
+      endpoint,
+      projected.messagesShaped ? identity.sessionId : undefined,
+    ),
     body: projected.body,
   };
 }

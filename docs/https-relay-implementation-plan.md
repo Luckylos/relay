@@ -70,7 +70,7 @@ git diff --check
 - JSON body。
 - 多个业务 headers，乱序输入后形成相同 canonical header block。
 - header value 首尾空白和内部 tab/多空格。
-- canonical header block base64url 编码与 32 KiB 上限。
+- canonical header block base64url 编码与解码后 64 KiB 上限，覆盖 65,536 字节通过、65,537 字节拒绝。
 - 非 ASCII URL 经 URL percent-encoding 后再 base64url。
 - 单字节变化导致签名变化。
 

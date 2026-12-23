@@ -46,6 +46,7 @@ import type { CloakProfile } from "./profile";
 export interface BodyTransformResult {
   readonly body: Uint8Array;
   readonly capabilities: RequestCapabilities;
+  readonly messagesShaped: boolean;
 }
 
 /**
@@ -114,18 +115,18 @@ export async function transformBody(
   options: BodyTransformOptions,
 ): Promise<BodyTransformResult> {
   if (!options.contentType?.toLowerCase().includes("application/json")) {
-    return { body: raw, capabilities: inertCapabilities("") };
+    return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder().decode(raw));
   } catch {
-    return { body: raw, capabilities: inertCapabilities("") };
+    return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
 
   if (!isObject(parsed)) {
-    return { body: raw, capabilities: inertCapabilities("") };
+    return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
 
   const body = parsed;
@@ -134,7 +135,7 @@ export async function transformBody(
   // Only the two endpoints known to carry `system` and `metadata`. Writing
   // either onto an unrecognised shape would be inventing a schema.
   if (options.endpoint === "other") {
-    return { body: raw, capabilities: inertCapabilities(model) };
+    return { body: raw, capabilities: inertCapabilities(model), messagesShaped: false };
   }
 
   // Merged rather than replaced: a caller's other metadata keys are its own.
@@ -158,5 +159,6 @@ export async function transformBody(
   return {
     body: new TextEncoder().encode(JSON.stringify(body)),
     capabilities: readCapabilities(body),
+    messagesShaped: options.endpoint === "messages",
   };
 }

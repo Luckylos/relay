@@ -5,6 +5,44 @@ import { asUpstream } from "./support/relay-stub";
 import { signedTarget } from "./support/signed-block";
 
 describe("Worker integration entrypoint", () => {
+  it("keeps the actual test-deployment allowlist empty", () => {
+    const bindings = env as unknown as { ALLOWED_UPSTREAM_HOSTS?: string };
+    expect((bindings.ALLOWED_UPSTREAM_HOSTS ?? "").trim()).toBe("");
+  });
+
+  it.each([
+    ["unknown route", "/v1/custom", "text/plain", "opaque"],
+    ["non-JSON", "/v1/responses", "text/plain", "opaque"],
+    ["bad JSON", "/v1/responses", "application/json", "{"],
+    ["non-object", "/v1/responses", "application/json", "[]"],
+    ["non-stream", "/v1/responses", "application/json", '{"model":"custom-model","stream":false}'],
+  ])("forwards original bypass requests without new CLI admission: %s", async (_name, path, contentType, body) => {
+    let sentBody = "";
+    const upstream = vi.spyOn(globalThis, "fetch").mockImplementation(async input => {
+      sentBody = await (input as Request).text();
+      return asUpstream(new Response(null, { status: 201 }));
+    });
+    try {
+      const workerExports = exports as unknown as {
+        default: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+      };
+      const response = await workerExports.default.fetch("https://relay.example/api.openai.com" + path, {
+        method: "POST", headers: { "content-type": contentType }, body,
+      });
+      expect(response.status).toBe(201);
+      expect(upstream).toHaveBeenCalledTimes(1);
+      const sent = upstream.mock.calls[0]![0] as Request;
+      expect(signedTarget(sent)).toBe("https://api.openai.com" + path);
+      if (_name === "non-stream") {
+        const projected = JSON.parse(sentBody) as { model: string; stream: boolean };
+        expect(projected.model).toBe("custom-model");
+        expect(projected.stream).toBe(false);
+      } else {
+        expect(sentBody).toBe(body);
+      }
+    } finally { upstream.mockRestore(); }
+  });
+
   it("runs the exported Worker handler through relay egress", async () => {
     const upstream = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       asUpstream(

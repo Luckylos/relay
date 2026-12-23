@@ -80,7 +80,7 @@ const MESSAGES = [{ role: "user", content: "hi" }];
  * the fingerprint is the same one an empty opener produces.
  */
 const MESSAGES_ATTRIBUTION =
-  "x-anthropic-billing-header: cc_version=2.1.239.5e2; cc_entrypoint=cli;";
+  "x-anthropic-billing-header: cc_version=2.1.325.ff3; cc_entrypoint=sdk-cli;";
 
 /** The block, as it appears once written into `system`. */
 function attributionBlock(text: string = MESSAGES_ATTRIBUTION) {
@@ -88,14 +88,12 @@ function attributionBlock(text: string = MESSAGES_ATTRIBUTION) {
 }
 
 describe("profile", () => {
-  it("pins the forensically captured 2.1.239 values", () => {
-    // Read out of the native binary. The SDK version is the one the CLI embeds,
-    // not the registry's latest -- those diverged at capture time.
-    expect(DEFAULT_CLOAK_PROFILE.cliVersion).toBe("2.1.239");
-    expect(DEFAULT_CLOAK_PROFILE.sdkVersion).toBe("0.112.1");
-    expect(DEFAULT_CLOAK_PROFILE.runtimeVersion).toBe("v26.3.0");
+  it("pins the captured sdk-cli mode and embedded SDK versions", () => {
+    expect(DEFAULT_CLOAK_PROFILE.cliVersion).toBe("2.1.325");
+    expect(DEFAULT_CLOAK_PROFILE.sdkVersion).toBe("0.128.0");
+    expect(DEFAULT_CLOAK_PROFILE.runtimeVersion).toBe("v26.12.1");
     expect(cloakUserAgent(DEFAULT_CLOAK_PROFILE)).toBe(
-      "claude-cli/2.1.239 (external, cli)",
+      "claude-cli/2.1.325 (external, sdk-cli)",
     );
   });
 
@@ -431,7 +429,7 @@ describe("attribution", () => {
     // real traffic rather than match it.
     const text = await buildAttributionText(MESSAGES, "2.1.239", "cli");
 
-    expect(text).toBe(MESSAGES_ATTRIBUTION);
+    expect(text).toBe("x-anthropic-billing-header: cc_version=2.1.239.5e2; cc_entrypoint=cli;");
     expect(text).not.toContain("cch=");
   });
 
@@ -618,7 +616,7 @@ describe("body handling", () => {
       (payload.system as Record<string, unknown>[])[0]?.text;
 
     expect(lead(first)).toBe(
-      "x-anthropic-billing-header: cc_version=2.1.239.1c8; cc_entrypoint=cli;",
+      "x-anthropic-billing-header: cc_version=2.1.325.75e; cc_entrypoint=sdk-cli;",
     );
     expect(lead(later)).toBe(lead(first));
   });
@@ -833,11 +831,11 @@ describe("cloak headers", () => {
   it("writes the full Stainless set", () => {
     const headers = build({});
 
-    expect(headers.get("user-agent")).toBe("claude-cli/2.1.239 (external, cli)");
+    expect(headers.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
     expect(headers.get("x-stainless-lang")).toBe("js");
     expect(headers.get("x-stainless-runtime")).toBe("node");
-    expect(headers.get("x-stainless-runtime-version")).toBe("v26.3.0");
-    expect(headers.get("x-stainless-package-version")).toBe("0.112.1");
+    expect(headers.get("x-stainless-runtime-version")).toBe("v26.12.1");
+    expect(headers.get("x-stainless-package-version")).toBe("0.128.0");
     expect(headers.get("x-stainless-os")).toBe("Linux");
     expect(headers.get("x-stainless-arch")).toBe("x64");
     expect(headers.get("x-stainless-retry-count")).toBe("0");
@@ -886,8 +884,8 @@ describe("cloak headers", () => {
       "x-stainless-os": "MacOS",
     });
 
-    expect(headers.get("user-agent")).toBe("claude-cli/2.1.239 (external, cli)");
-    expect(headers.get("x-stainless-package-version")).toBe("0.112.1");
+    expect(headers.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
+    expect(headers.get("x-stainless-package-version")).toBe("0.128.0");
     expect(headers.get("x-stainless-os")).toBe("Linux");
   });
 
@@ -978,6 +976,46 @@ describe("Cloudflare header leakage", () => {
 });
 
 describe("projectClaudeRequest", () => {
+  it.each([
+    [{}, "2.1.325", "0.128.0", "v26.12.1", "ff3"],
+    [{ CLAUDE_CLOAK_CLI_VERSION: " 2.1.777 ", CLAUDE_CLOAK_SDK_VERSION: " 0.999.0 ", CLAUDE_CLOAK_RUNTIME_VERSION: " v26.99.0 " }, "2.1.777", "0.999.0", "v26.99.0", "7fa"],
+  ] as const)("shares profile and derived session with the final messages body: %s", async (env, cli, sdk, runtime, fingerprint) => {
+    const body = { model: "custom-model", stream: false, messages: MESSAGES };
+    const projected = await projectClaudeRequest(request(body, { "x-claude-code-session-id": "caller-session", "accept-encoding": "identity", accept: "text/event-stream" }), encode(body), env);
+    const final = decode(projected.body);
+    const metadata = final.metadata as Record<string, unknown>;
+    const identity = JSON.parse(String(metadata.user_id)) as { session_id: string };
+    expect(projected.headers.get("x-claude-code-session-id")).toBe(identity.session_id);
+    expect(identity.session_id).toBe((await deriveIdentity("k", readCloakProfile(env))).sessionId);
+    expect(identity.session_id).not.toBe("caller-session");
+    expect(projected.headers.get("user-agent")).toBe(`claude-cli/${cli} (external, sdk-cli)`);
+    expect(projected.headers.get("x-stainless-package-version")).toBe(sdk);
+    expect(projected.headers.get("x-stainless-runtime-version")).toBe(runtime);
+    expect(projected.headers.get("x-app")).toBe("cli");
+    expect(projected.headers.get("accept")).toBe("application/json");
+    expect(projected.headers.get("accept-encoding")).toBe("identity");
+    expect(projected.headers.get("content-type")).toBe("application/json");
+    expect(final.system).toEqual([attributionBlock(`x-anthropic-billing-header: cc_version=${cli}.${fingerprint}; cc_entrypoint=sdk-cli;`)]);
+    expect(final.model).toBe("custom-model");
+    expect(final.stream).toBe(false);
+  });
+  it.each([
+    ["/v1/messages", "text/plain", "opaque"],
+    ["/v1/messages", "", "{}"],
+    ["/v1/messages", "application/json", "{"],
+    ["/v1/messages", "application/json", "[]"],
+    ["/v1/messages", "application/json", "null"],
+    ["/v1/messages", "application/json", "42"],
+    ["/v1/custom", "application/json", "{}"],
+    ["/v1/messages/count_tokens", "application/json", "{}"],
+  ])("keeps old session header omission outside messages shaping: %s %s %s", async (path, contentType, body) => {
+    const raw = new TextEncoder().encode(body);
+    const req = new Request("https://w.example/api.anthropic.com" + path, { method: "POST", headers: { "content-type": contentType, "x-claude-code-session-id": "caller-session" }, body });
+    const projected = await projectClaudeRequest(req, raw, {});
+    expect(projected.headers.has("x-claude-code-session-id")).toBe(false);
+    if (!path.endsWith("count_tokens")) expect(projected.body).toEqual(raw);
+  });
+
   function request(body: unknown, headers: Record<string, string> = {}): Request {
     return new Request("https://w.example/api.anthropic.com/v1/messages", {
       method: "POST",
@@ -1030,6 +1068,12 @@ describe("projectClaudeRequest", () => {
     );
 
     expect(projected.headers.get("anthropic-beta")).toContain(TOKEN_COUNTING_BETA);
+  });
+
+  it("links the session after shaping an empty messages object with inert capabilities", async () => {
+    const projected = await projectClaudeRequest(request({}), encode({}), {});
+    const metadata = decode(projected.body).metadata as Record<string, unknown>;
+    expect(projected.headers.get("x-claude-code-session-id")).toBe(JSON.parse(String(metadata.user_id)).session_id);
   });
 
   it("writes a stable identity into the body", async () => {

@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "client": "codex",
+  "version": "0.169.0",
+  "status": "historical startup failures; resumed custom-provider capture succeeded in codex-exec.json",
+  "evidence": "controlled isolated CLI startup failures, not an upstream identity baseline",
+  "binary_sha256": "b452ca20f838a8855a88a41050ee4a694033fff4ea3ecdad5633e6e0e8d13f2b",
+  "mode": "exec; non-terminal stdout; stdin DEVNULL",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.1.0-55-amd64",
+    "host_libc": "glibc 2.36",
+    "native_target": "x86_64-unknown-linux-musl, static-pie"
+  },
+  "conditions": {
+    "new_user_net_namespace_each_start": true,
+    "interfaces": ["lo"],
+    "routes": [],
+    "fresh_home_xdg_codex_claude_dirs": true,
+    "empty_inherited_environment": true,
+    "synthetic_empty_cwd": true,
+    "fake_api_key_only": true,
+    "updates_analytics_feedback_disabled": true,
+    "tls_verification_disabled": false,
+    "tls_server": "Python 3.11.2 / OpenSSL 3.0.22",
+    "server_alpn": ["h2", "http/1.1"],
+    "tls_negotiated": null,
+    "clienthello": null,
+    "http2_settings": null
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "scratch": "/opt/llm-egress-baseline-codex-first",
+      "argv": ["/usr/bin/codex", "exec", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-c", "check_for_update_on_startup=false", "-c", "analytics.enabled=false", "-c", "feedback.enabled=false", "-c", "model_providers.openai.base_url=\"https://127.0.0.1:<ephemeral-port>/v1\"", "-m", "gpt-5.4", "--json", "Reply OFFLINE_OK only. Do not use tools."],
+      "exit_code": 1,
+      "timed_out": false,
+      "request_count": 0,
+      "connection_count": 0,
+      "observed_error_category": "config rejects reserved builtin provider ID openai",
+      "interpretation": "this version cannot override the builtin openai provider by this config key"
+    },
+    {
+      "attempt": 2,
+      "scratch": "/opt/llm-egress-baseline-codex-second",
+      "argv": ["/usr/bin/codex", "exec", "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--ignore-rules", "-c", "check_for_update_on_startup=false", "-c", "analytics.enabled=false", "-c", "feedback.enabled=false", "-m", "gpt-5.4", "--json", "Reply OFFLINE_OK only. Do not use tools."],
+      "endpoint_environment": {"OPENAI_BASE_URL": "https://127.0.0.1:<ephemeral-port>/v1"},
+      "trust_environment": ["SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "REQUESTS_CA_BUNDLE"],
+      "trust_environment_correction": "Pre-resumption clean_environment did not set CODEX_CA_CERTIFICATE; original manifest incorrectly listed it.",
+      "exit_code": -15,
+      "timeout_seconds": 40,
+      "timed_out": true,
+      "request_count": 0,
+      "connection_count": 0,
+      "observed_error_categories": ["model refresh timeout", "Responses WebSocket connection failure", "DNS lookup failure in disconnected namespace"],
+      "interpretation": "OPENAI_BASE_URL did not direct this invocation to the local sink; exact attempted host was not captured"
+    }
+  ],
+  "stopping_rule": "Previous acquisition stopped after two failures. Current resumption authorized bounded corrections; no network-isolation bypass.",
+  "resolution": {
+    "status": "executed and accepted during resumption; two starts succeeded in codex-exec.json",
+    "provider": "explicit custom provider offline-baseline; env_key OPENAI_API_KEY; wire_api responses; supports_websockets false; local verified TLS base_url",
+    "root_cause": "Reserved built-in provider override was rejected; the default-provider endpoint-env attempt did not reach the sink. The explicit non-reserved provider did.",
+    "trust": "Final resumed capture sets CODEX_CA_CERTIFICATE and SSL_CERT_FILE to the private CA and derives trust_env from the actual clean environment.",
+    "caveat": "custom provider and forced HTTP transport are local-gateway conditions, not built-in/default/WebSocket or subscription equivalence"
+  },
+  "historically_unverified_at_this_failure": ["request path/method/content-type/body", "originator/user-agent/identity headers", "client_metadata", "session/thread/request lifecycle", "TLS/ALPN/HTTP2", "exec versus TUI", "OAuth/subscription/default upstream"]
+}

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import fixtureV1 from "./fixtures/relay-protocol-v1.json";
 import fixtureV2 from "./fixtures/relay-protocol-v2.json";
 import {
@@ -6,12 +6,13 @@ import {
   base64UrlEncode,
   buildCanonicalRequest,
   canonicalizeHeaders,
+  normalizeHeaderValue,
   CURRENT_VERSION,
   DOMAIN_SEPARATOR_V1,
   DOMAIN_SEPARATOR_V2,
   ProtocolError,
 } from "../src/relay/protocol";
-import { signRelayRequest, sha256Base64Url } from "../src/relay/signing";
+import { prepareRelaySignature, signRelayRequest, sha256Base64Url } from "../src/relay/signing";
 
 type Fixture = {
   version: number;
@@ -64,6 +65,27 @@ function input(body = new TextEncoder().encode(vector.body_utf8)) {
   return inputFor(vector, body);
 }
 
+it("encodes the exact 64 KiB subview without a binary-string btoa pass", () => {
+  const bytes = new Uint8Array(65538).fill(255);
+  bytes[0] = bytes[65537] = 0;
+  const spy = vi.spyOn(globalThis, "btoa");
+  try {
+    expect(base64UrlEncode(bytes.subarray(1, 65537))).toBe("_".repeat(87381) + "w");
+    expect(spy).not.toHaveBeenCalled();
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it("normalizes only SP and HTAB while rejecting line breaks on long values", () => {
+  const token = "x".repeat(65532);
+  expect(normalizeHeaderValue(token)).toBe(token);
+  expect(normalizeHeaderValue(" \t" + token + " \t y\t")).toBe(token + " y");
+  expect(normalizeHeaderValue("\u00a0x\u00a0")).toBe("\u00a0x\u00a0");
+  expect(() => normalizeHeaderValue(token + "\r")).toThrow(ProtocolError);
+  expect(() => normalizeHeaderValue(token + "\n")).toThrow(ProtocolError);
+});
+
 describe.each(GENERATIONS)("relay protocol %s", (label, fixture) => {
   it("matches the shared canonical request and HMAC fixture", async () => {
     const request = inputFor(fixture);
@@ -79,6 +101,15 @@ describe.each(GENERATIONS)("relay protocol %s", (label, fixture) => {
     expect(await sha256Base64Url(request.body)).toBe(fixture.body_sha256);
     expect(buildCanonicalRequest(request, fixture.body_sha256)).toBe(fixture.canonical_request);
     expect(await signRelayRequest(request, fixture.secret)).toBe(fixture.signature);
+  });
+
+  it("prepares the signature and envelope fields from the same frozen vector", async () => {
+    expect(await prepareRelaySignature(inputFor(fixture), fixture.secret)).toEqual({
+      bodySha256: fixture.body_sha256,
+      encodedTarget: fixture.target_b64,
+      encodedHeaders: fixture.canonical_header_block_b64,
+      signature: fixture.signature,
+    });
   });
 });
 

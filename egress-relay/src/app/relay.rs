@@ -40,7 +40,8 @@ pub const DEFAULT_MAX_CONCURRENCY: usize = 64;
 /// Enforced before authentication: computing an HMAC over an oversized body is
 /// work an unauthenticated caller could otherwise force the relay to do.
 pub const DEFAULT_MAX_BODY_BYTES: usize = 10 * 1024 * 1024;
-const MAX_CANONICAL_HEADERS_BYTES: usize = 32 * 1024;
+// Decoded canonical bytes, before base64url expansion on the wire.
+const MAX_CANONICAL_HEADERS_BYTES: usize = 64 * 1024;
 
 /// Envelope namespace this build emits and prefers on the way in.
 const CONTROL_PREFIX: &str = "x-egress-relay-";

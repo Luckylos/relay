@@ -1,8 +1,8 @@
 import type { TargetRequest } from "../target";
 import { isStrippedRequestHeader, projectResponseHeaders } from "../headers";
 import { attributeRelayResponse } from "./attribution";
-import { CURRENT_VERSION, base64UrlEncode, canonicalizeHeaders, utf8 } from "./protocol";
-import { sha256Base64Url, signRelayRequest } from "./signing";
+import { CURRENT_VERSION, base64UrlEncode } from "./protocol";
+import { prepareRelaySignature } from "./signing";
 
 export type RelayFetch = (request: Request) => Promise<Response>;
 
@@ -53,7 +53,7 @@ export async function sendViaRelay(request: RelayRequest): Promise<Response> {
   const timestamp = request.timestamp ?? Math.floor(Date.now() / 1000);
   const nonce = request.nonce ?? newNonce();
 
-  const signature = await signRelayRequest(
+  const prepared = await prepareRelaySignature(
     {
       version: CURRENT_VERSION,
       keyId: request.keyId,
@@ -80,16 +80,18 @@ export async function sendViaRelay(request: RelayRequest): Promise<Response> {
     "x-egress-relay-timestamp": String(timestamp),
     "x-egress-relay-nonce": nonce,
     "x-egress-relay-method": method,
-    "x-egress-relay-target": base64UrlEncode(utf8(target)),
-    "x-egress-relay-body-sha256": await sha256Base64Url(request.body),
-    "x-egress-relay-headers": base64UrlEncode(utf8(canonicalizeHeaders(headers))),
-    "x-egress-relay-signature": signature,
+    "x-egress-relay-target": prepared.encodedTarget,
+    "x-egress-relay-body-sha256": prepared.bodySha256,
+    "x-egress-relay-headers": prepared.encodedHeaders,
+    "x-egress-relay-signature": prepared.signature,
   });
 
   const send = request.fetchImpl ?? ((outbound: Request) => fetch(outbound));
   const upstream = await send(
     new Request(request.relayUrl, {
       method: "POST",
+      // Ingress must validate and rewrite Location before any follow-up.
+      redirect: "manual",
       headers: envelope,
       body: request.body.byteLength > 0 ? (request.body as unknown as BodyInit) : undefined,
     }),

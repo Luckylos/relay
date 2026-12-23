@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { sendViaRelay } from "../src/relay/client";
+import fixtureV2 from "./fixtures/relay-protocol-v2.json";
 import {
   CURRENT_VERSION,
   canonicalizeHeaders,
@@ -24,6 +25,61 @@ function decodeUtf8(value: string): string {
 }
 
 describe("relay client wire protocol", () => {
+  it("prepares the envelope once while preserving independent v2 wire bytes", async () => {
+    const body = new TextEncoder().encode(fixtureV2.body_utf8);
+    const headers = new Headers();
+    for (const [name, value] of fixtureV2.headers) headers.append(name, value);
+    const observed = { headers: new Headers(), body: new Uint8Array() };
+    const digest = vi.spyOn(crypto.subtle, "digest");
+    try {
+      await sendViaRelay({
+        relayUrl: RELAY_URL,
+        keyId: fixtureV2.key_id,
+        secret: fixtureV2.secret,
+        target: targetFor("/" + fixtureV2.target.slice("https://".length)),
+        method: fixtureV2.method,
+        headers,
+        body,
+        timestamp: fixtureV2.timestamp,
+        nonce: fixtureV2.nonce,
+        fetchImpl: async outbound => {
+          observed.headers = new Headers(outbound.headers);
+          observed.body = new Uint8Array(await outbound.arrayBuffer());
+          return asUpstream(new Response(null, { status: 204 }));
+        },
+      });
+      expect(observed.body).toEqual(body);
+      expect(observed.headers.get("x-egress-relay-target")).toBe(fixtureV2.target_b64);
+      expect(observed.headers.get("x-egress-relay-headers")).toBe(fixtureV2.canonical_header_block_b64);
+      expect(observed.headers.get("x-egress-relay-body-sha256")).toBe(fixtureV2.body_sha256);
+      expect(observed.headers.get("x-egress-relay-signature")).toBe(fixtureV2.signature);
+      expect(digest).toHaveBeenCalledTimes(1);
+    } finally {
+      digest.mockRestore();
+    }
+  });
+
+  it.each([302, 307])("returns the relay's signed %s for ingress rewriting instead of platform auto-follow", async status => {
+    const location = "https://api.openai.com/v1/follow-up";
+    const fetchImpl = vi.fn(async (outbound: Request) => {
+      // Platform auto-follow returns an unsigned upstream response, bypassing
+      // the ingress redirect policy and losing the relay's attribution.
+      if (outbound.redirect !== "manual") {
+        return new Response("automatically followed", { status: 200 });
+      }
+      return asUpstream(new Response(null, { status, headers: { location } }));
+    });
+    const response = await sendViaRelay({
+      relayUrl: RELAY_URL, keyId: KEY_ID, secret: SECRET,
+      target: targetFor("/api.openai.com/v1/responses"), method: "POST",
+      headers: new Headers(), body: new Uint8Array(), fetchImpl,
+    });
+    expect(response.status).toBe(status);
+    expect(response.headers.get("location")).toBe(location);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0]![0].url).toBe(RELAY_URL);
+  });
+
   it("sends the signed relay envelope to the fixed relay endpoint", async () => {
     let seen: Request | undefined;
     // A real relay stamps attribution on every reply, so the stub must too:

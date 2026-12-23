@@ -36,120 +36,31 @@ configuration — is identical, and is covered by this package's own tests. Both
 Workers also deploy with an empty `ALLOWED_UPSTREAM_HOSTS`, so upstream reach is
 no longer a difference between them either; see Configuration.
 
-## Claude Code cloak
+## Claude Code header cloak
 
-Every request is shaped into Claude Code form, with no caller-detection branch.
-Trusting a caller's claim to be real Claude Code would make the presented
-identity depend on a signal the caller controls, and forwarding one caller's
-device and session identity while synthesizing another's puts several
-inconsistent machines behind a single credential.
-
-The profile is captured from the Bun-compiled `claude` native binary — CLI
-2.1.239, SDK 0.112.1 — and pinned as one unit, because CLI version, SDK version
-and beta set drift together between releases. Bumping one field alone yields a
-combination that never shipped.
-
-What the cloak rebuilds (`src/cloak/`):
-
-| Concern | Behaviour |
-| --- | --- |
-| Identity headers | `user-agent`, `x-app`, the `X-Stainless-*` family and `anthropic-version` are deleted then rewritten from the profile. The caller's real `x-claude-code-*` / `x-claude-remote-*` session values are dropped. |
-| `anthropic-beta` | Derived from the *transformed body*, so a beta is never announced without the field it describes. Unrecognised caller values are preserved at the tail. `count_tokens` gets its own profile. |
-| Prompt content | `tools`, `messages` and `thinking` are forwarded exactly as received. `system` receives one prepended block: the billing attribution line, which is what admits the request at all. No identity sentence, no date reminder, no planted breakpoints. |
-| Billing attribution | `x-anthropic-billing-header: cc_version=<cli>.<fp>; cc_entrypoint=cli;` at the head of `system`, with `<fp>` computed from the first user message. Any block the caller already sent is replaced. |
-| `metadata.user_id` | A JSON *string* carrying `device_id` (64 hex), `account_uuid` (`""` for API-key auth, which is what a real client sends) and `session_id`, derived deterministically from the caller's key so one key is one stable device. |
-
-Never touched: `x-api-key` and `authorization`. Upstream authorization stays the
-caller's own, and this Worker holds no credential to substitute.
-
-### The billing attribution block
-
-Real Claude Code opens its `system` array with one metadata line:
+The defaults are CLI **2.1.325**, entrypoint **sdk-cli**, SDK **0.128.0**, runtime **v26.12.1**, Linux/x64:
 
 ```text
-x-anthropic-billing-header: cc_version=2.1.239.1c8; cc_entrypoint=cli;
+claude-cli/2.1.325 (external, sdk-cli)
 ```
 
-The three characters after the version are a build fingerprint the client
-computes from its own request: `SHA-256(salt + sampled characters + version)`,
-first three hex digits, sampling offsets 4, 7 and 20 of the **first** user
-message with `'0'` substituted past the end.
+UA, the existing Stainless identity fields and API-version headers use the selected profile. `x-app` remains `cli`; Accept, Content-Type, compression and beta processing retain their original logic. Captured values are observations for their scenarios, not a global transport template. See the [CLI capture conditions](../docs/baselines/cli-2026-11-16/README.md).
 
-Upstreams that admit only Claude Code clients look for exactly this block. This
-is not inferred from documentation — it was measured against a live gate. Three
-probes, each a realistic request with a real tool schema and `max_tokens: 1024`,
-run one at a time:
+After the original `messages` JSON-object shaping succeeds, `x-claude-code-session-id` is rebuilt from the same existing identity used for final `metadata.user_id.session_id`. Caller session values are replaced. Non-JSON, malformed JSON, non-objects, unknown endpoints and `count_tokens` retain the old session-header omission. No second body parse or new identity derivation is introduced.
 
-| Probe | `system` | Result |
-| --- | --- | --- |
-| Headers and `metadata.user_id` correct, no block | no Claude Code marker | `503 this group only allows Claude Code clients`, 1.2 s |
-| Block **and** identity sentence | both | `200`, normal `tool_use` reply |
-| Block only | attribution line, no identity sentence | `200`, normal `tool_use` reply |
+Identity keeps the original SHA256 derivation from identity salt and `x-api-key` (including the original empty-key handling). Metadata merging, scalar extras and length fallback stay unchanged. No credential/target-scoped identity HMAC or session-hint validation is added. Original relay-envelope signing remains required.
 
-The first probe is what this Worker used to send. So the block is load-bearing,
-and the identity sentence is not.
-
-That distinction is the whole design. The sentence *"You are Claude Code,
-Anthropic's official CLI for Claude."* is an instruction — it changes what the
-model answers, and a relay that alters answers is not transparent whatever its
-headers say. The attribution line carries no directive a model can follow, and
-it is computed from the request rather than invented. The third probe shows the
-sentence buys no admission the block does not already buy, so it stays out, and
-so do the `# currentDate` reminder and the `clear_thinking_20251015` edit an
-earlier revision also inserted. That last one instructs the API to drop thinking
-blocks: silent data loss on a caller that owns its thinking history.
-
-**Why the head of `system` does not cost the caller its cache.** A block
-unshifted onto a prompt prefix normally invalidates it on every request. This
-one does not, because it does not vary per request: the fingerprint reads the
-*first* user message, so every turn of one conversation produces the same block
-and the prefix is stable exactly where a real client's is. Reading the *last*
-user message instead would recompute it each turn and invalidate the prefix each
-time — one of the two reference implementations of this algorithm does exactly
-that, and it is the reason this one follows the first-message reading.
-
-Two smaller decisions, both matching current client traffic rather than older
-captures: `cch=` is not sent, because current clients stopped sending it, and
-the block carries no `cache_control` of its own.
-
-**Applied unconditionally**, with no variable to turn it off. The upstream check
-is all-or-nothing — a request without the block is refused before a model is
-reached — so an off switch would only describe a request this Worker cannot
-usefully send. Both reference implementations gate this mimicry behind a
-per-credential flag because they front arbitrary providers, some of which read
-the block as prose; this Worker's callers point at a Claude upstream by
-construction.
-
-The transform stays idempotent — `transform(transform(x)) === transform(x)` — so
-a request crossing more than one hop converges. `metadata.user_id` is derived
-from the caller's key, and the attribution block is stripped before it is
-rewritten, so a second pass reproduces both values rather than stacking them.
-
-Scope: application layer only. The relay reaches upstream with rustls over
-HTTP/2, so the TLS ClientHello, HTTP/2 settings and resulting JA4 are the
-relay's, not a real client's — no amount of header or body work changes that.
-
-Overrides, for a version bump without a code change:
+The existing attribution block follows the same profile as the headers:
 
 ```text
-CLAUDE_CLOAK_CLI_VERSION      CLI version in the user-agent
-CLAUDE_CLOAK_SDK_VERSION      X-Stainless-Package-Version
-CLAUDE_CLOAK_RUNTIME_VERSION  X-Stainless-Runtime-Version
-CLAUDE_CLOAK_OS               X-Stainless-OS
-CLAUDE_CLOAK_ARCH             X-Stainless-Arch
-CLAUDE_CLOAK_IDENTITY_SALT    domain separator for derived identity
+x-anthropic-billing-header: cc_version=2.1.325.<fingerprint>; cc_entrypoint=sdk-cli;
 ```
 
-`CLAUDE_CLOAK_CLI_VERSION` also sets the `cc_version` the attribution block
-reports, so a bump moves the user-agent and the block together — they cannot
-drift into describing two different builds.
+The fingerprint uses the original public salt, UTF-16 sampling at offsets 4/7/20 of the first user text, CLI version and SHA256 prefix. For `hi`, the default fingerprint is `ff3`; captures with different input can differ. Attribution keeps its original position, replacement behavior and cache/system handling. `count_tokens` still receives attribution under the original body rules.
 
-These are operator variables, deliberately not caller-controlled: letting a
-request choose its own version fields would let any caller invent an
-inconsistent client, which is the failure the pinned profile prevents. `OS` and
-`arch` default to Linux/x64 because that is what the egress host actually is — a
-request leaving a Linux VPS while claiming MacOS/arm64 asserts a machine that is
-not there.
+Models, stream settings, tools, thinking, cache controls, unknown betas and other business fields retain original processing. Header cloaking adds no route, media, auth, model or tools admission checks. Original allowlist, target, signing, redirect and streaming policy stays in place.
+
+Existing operator variables remain available: `CLAUDE_CLOAK_CLI_VERSION`, `CLAUDE_CLOAK_SDK_VERSION`, `CLAUDE_CLOAK_RUNTIME_VERSION`, `CLAUDE_CLOAK_OS`, `CLAUDE_CLOAK_ARCH`, `CLAUDE_CLOAK_TIMEOUT_SECONDS`, and `CLAUDE_CLOAK_IDENTITY_SALT`. Values are trimmed and blank values fall back. Entrypoint has no environment override, as before. CLI version overrides also update the existing attribution version/fingerprint.
 
 ## Request URL
 
@@ -161,7 +72,7 @@ https://claude.example.com/api.anthropic.com/v1/messages
 → https://api.anthropic.com/v1/messages
 ```
 
-A hostname-only target is valid and resolves to `/`.
+A hostname-only target forwards to `/` through the original signed-relay path, subject to the normal target policy.
 
 Rejected with `400 invalid_target`: non-HTTPS schemes, credentials, explicit
 ports, IP literals, `localhost`, malformed hostnames, and a first segment that
@@ -171,9 +82,7 @@ requests that must always fail from consuming relay capacity.
 
 ## Client authentication
 
-There is none. The Worker is an open endpoint by design: point Claude Code's
-base URL at it and it works, with no Worker-specific credential and no custom
-headers.
+There is no **Worker-specific** credential. The caller's upstream credentials retain the original forwarding rules. The Worker adds no CLI authentication admission; upstream decides whether forwarded credentials are sufficient.
 
 ```bash
 curl --request POST \
@@ -181,7 +90,7 @@ curl --request POST \
   --header 'x-api-key: <your own Anthropic key>' \
   --header 'anthropic-version: 2023-06-01' \
   --header 'Content-Type: application/json' \
-  --data '{"model":"claude-sonnet-4-20250514","max_tokens":1024,"messages":[]}'
+  --data '{"model":"claude-sonnet-4-6","max_tokens":1024,"stream":true,"messages":[{"role":"user","content":"hi"}],"tools":[]}'
 ```
 
 The only credential involved is the caller's own `x-api-key`, forwarded
@@ -307,6 +216,7 @@ passed through, because that would take the client off the relay path.
 | Relay config missing or malformed | `502` | `relay_unavailable` |
 | Relay call failed | `502` | `relay_unavailable` |
 | Unsafe upstream `Location` | `502` | `invalid_upstream_redirect` |
+| Unexpected projection exception | `502` | `upstream_error` |
 | Relay at capacity | `503` | `relay_busy` |
 | Upstream timed out | `504` | `upstream_timeout` |
 
@@ -327,6 +237,8 @@ Response bodies stream: SSE events reach the client as they arrive, and
 `content-encoding` is preserved because neither the Worker nor the relay
 decompresses or re-encodes.
 
+Redirect follow-ups use the original ingress behavior. Local tests exercise actual Worker bindings, mocked relay forwarding and the retained body/header rules. Large JSON bodies can exceed the Cloudflare Workers Free CPU allowance even when the request succeeds. Real upstream, paid models and full CLI/transport equivalence have not been validated.
+
 ## Configuration
 
 Required:
@@ -344,16 +256,18 @@ ALLOWED_UPSTREAM_HOSTS    comma-separated upstream hostname allowlist
 CLAUDE_PROXY_MAX_BODY_BYTES  request body ceiling in bytes
 ```
 
-The deployed value is empty, which permits every public HTTPS host:
+The checked-in allowlist default is empty, permitting any public HTTPS host that
+passes the original target and relay checks:
 
 ```text
 ALLOWED_UPSTREAM_HOSTS = ""
 ```
 
-That is an accepted trade-off for this deployment, not an oversight: the
-integration test asserts the binding is empty, so the open contract cannot be
-narrowed by accident — and the enforcement code plus its unit tests remain in
-place, so re-narrowing is a one-value change:
+Integration tests assert the actual local test bindings have an empty allowlist
+and exercise the exported Worker with mocked upstream fetches, alongside
+synthetic unit cases. Production deployment bindings were not inspected or
+changed. Allowlist enforcement remains covered, so re-narrowing is a one-value
+operator decision:
 
 ```text
 ALLOWED_UPSTREAM_HOSTS = "ps.air-outer.com,.anthropic.com"

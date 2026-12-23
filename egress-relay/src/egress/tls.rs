@@ -1,13 +1,11 @@
 //! Outbound TLS configuration.
 //!
-//! The whole point of this crate is that the ClientHello we emit is
-//! byte-for-byte the one a real Codex CLI emits. That is achieved by using the
-//! SAME crypto stack the real client uses: rustls 0.23 backed by the
-//! **aws-lc-rs** provider (NOT ring).
+//! This relay uses rustls 0.23 with the **aws-lc-rs** provider (not ring).
+//! Sharing that stack does not imply a byte-for-byte reference ClientHello:
+//! randoms, extension order, groups, key shares and signatures need separate
+//! measurement. A matching JA4 digest is not full transport parity.
 //!
-//! Why this matters — verified empirically by capturing the native codex
-//! v0.145.0 binary's real ClientHello and comparing apples-to-apples against
-//! this relay under identical conditions (same loopback sink, IP-literal SNI):
+//! Historical Codex v0.145.0 JA4 observation (loopback/IP-literal conditions):
 //!
 //!   real codex JA4 : t13d1011h2_61a7ad8aa9b6_f9531d972513
 //!
@@ -15,7 +13,13 @@
 //! signature_algorithms set is MISSING `ecdsa_secp521r1_sha512` (0x0603). That
 //! single missing sigalg was the ONLY byte that differed in the JA4 (the third,
 //! extension+sigalg hash segment). aws-lc-rs advertises 0x0603, so its full
-//! sigalg list — and therefore the JA4 — matches the real client exactly.
+//! sigalg list supported that historical JA4 match, not a universal byte match.
+//!
+//! The controlled 0.169.0 exec / production-client loopback comparison in
+//! docs/baselines/cli-2026-11-16/README.md instead reports different ordered
+//! groups, key shares and signature lists, despite matching observed ALPN and
+//! initial HTTP/2 settings/windows. Claude print offered only HTTP/1.1 there.
+//! These measurements do not establish public-upstream or full-flow parity.
 //!
 //! We therefore build the rustls `ClientConfig` ourselves with the aws-lc-rs
 //! provider and inject it via `reqwest`'s `use_preconfigured_tls`, using the

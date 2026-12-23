@@ -12,6 +12,7 @@ import {
   ResolvedIdentity,
   projectIdentity,
   resolveIdentity,
+  uuidv7,
 } from "../src/identity";
 
 const FIXED_INSTALLATION = "11111111-1111-1111-1111-111111111111";
@@ -25,8 +26,9 @@ function config() {
 
 function deterministicIdentity(incoming: Headers = new Headers()) {
   const ids = [
-    "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
-    "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa",
+    "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+    "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
   ];
   return resolveIdentity(incoming, config(), {
     randomUUID: () => ids.shift() ?? "unexpected-id",
@@ -35,6 +37,20 @@ function deterministicIdentity(incoming: Headers = new Headers()) {
 }
 
 describe("identity configuration", () => {
+  it("keeps operator overrides and empty fallback without trimming", () => {
+    const custom = readIdentityConfig({ CODEX_PROXY_UA_VERSION: "custom", CODEX_PROXY_ORIGINATOR: " custom ", CODEX_PROXY_UA_OS: "OS", CODEX_PROXY_UA_TERMINAL: "tty", CODEX_PROXY_BETA_FEATURES: " custom beta ", CODEX_PROXY_INSTALLATION_ID: " custom installation " });
+    expect(custom.userAgent).toBe(" custom /custom (OS) tty ( custom ; custom)");
+    expect(custom.originator).toBe(" custom ");
+    expect(custom.betaFeatures).toBe(" custom beta ");
+    expect(custom.installationId).toBe(" custom installation ");
+    expect(readIdentityConfig({ CODEX_PROXY_USER_AGENT: " full override " }).userAgent).toBe(" full override ");
+    const blank = readIdentityConfig({ CODEX_PROXY_USER_AGENT: "", CODEX_PROXY_ORIGINATOR: "", CODEX_PROXY_UA_VERSION: "", CODEX_PROXY_UA_OS: "", CODEX_PROXY_UA_TERMINAL: "", CODEX_PROXY_BETA_FEATURES: "", CODEX_PROXY_INSTALLATION_ID: "" }, () => "generated");
+    expect(blank.userAgent).toBe("codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)");
+    expect(blank.betaFeatures).toBe(DEFAULT_BETA_FEATURES);
+    expect(blank.installationId).toBe("generated");
+    expect(readIdentityConfig({ CODEX_PROXY_USER_AGENT: " " }).userAgent).toBe(" ");
+  });
+
   it("builds the captured Codex user-agent shape", () => {
     expect(buildDefaultUserAgent("codex-tui", "0.149.0", "Debian 12.0.0; x86_64", "unknown")).toBe(
       "codex-tui/0.149.0 (Debian 12.0.0; x86_64) unknown (codex-tui; 0.149.0)",
@@ -42,15 +58,67 @@ describe("identity configuration", () => {
   });
 
   it("uses the frozen defaults", () => {
+    expect(DEFAULT_UA_VERSION).toBe("0.180.0");
+    expect(DEFAULT_ORIGINATOR).toBe("codex-tui");
     const value = readIdentityConfig({ CODEX_PROXY_INSTALLATION_ID: FIXED_INSTALLATION }, () => "id");
-    expect(value.userAgent).toContain(`${DEFAULT_ORIGINATOR}/${DEFAULT_UA_VERSION}`);
+    expect(value.userAgent).toBe("codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)");
     expect(value.originator).toBe(DEFAULT_ORIGINATOR);
     expect(value.betaFeatures).toBe(DEFAULT_BETA_FEATURES);
     expect(value.installationId).toBe(FIXED_INSTALLATION);
   });
 });
 
+describe("uuidv7", () => {
+  const fixed = (value: string, at: number) => uuidv7(() => value, at);
+
+  it("lays out the millisecond clock, version and variant bits", () => {
+    const id = fixed("aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", 1700000000000);
+    expect(id).toBe("018bcfe5-6800-7aaa-aaaa-aaaaaaaaaaaa");
+    expect(id[14]).toBe("7");
+    expect(["8", "9", "a", "b"]).toContain(id[19]);
+    expect(parseInt(id.replace(/-/g, "").slice(0, 12), 16)).toBe(1700000000000);
+  });
+
+  it("keeps all 74 random bits after the v4 version nibble", () => {
+    expect(fixed("00000000-0000-4000-8000-000000000000", 0)).toBe("00000000-0000-7000-8000-000000000000");
+    expect(fixed("ffffffff-ffff-4fff-bfff-ffffffffffff", 0xffffffffffff)).toBe("ffffffff-ffff-7fff-bfff-ffffffffffff");
+  });
+
+  it("orders lexicographically by timestamp for identical entropy", () => {
+    const entropy = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const ids = [1, 2, 999].map(offset => fixed(entropy, 1700000000000 + offset));
+    expect([...ids].sort()).toEqual(ids);
+  });
+
+  it("keeps the installation id on v4 while dynamic ids move to v7", () => {
+    const identity = resolveIdentity(new Headers(), readIdentityConfig({}));
+    expect(identity.installationId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(identity.sessionId[14]).toBe("7");
+    expect(identity.turnId[14]).toBe("7");
+    expect(identity.contextWindowId[14]).toBe("7");
+  });
+
+  it("passes caller-supplied session and thread ids through untouched", () => {
+    const identity = resolveIdentity(
+      new Headers({ "session-id": "client-session", "thread-id": "client-thread" }),
+      config(),
+      { randomUUID: () => "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa", now: () => 1700000000000 },
+    );
+    expect(identity.sessionId).toBe("client-session");
+    expect(identity.threadId).toBe("client-thread");
+  });
+});
+
 describe("projectIdentity", () => {
+  it.each(["codex-tui/old", "codex_exec/old", "curl/8"])("covers caller fixed headers regardless of prefix: %s", userAgent => {
+    const incoming = new Headers({ "user-agent": userAgent, originator: userAgent, "x-codex-custom": "keep-me" });
+    const profile = readIdentityConfig({ CODEX_PROXY_ORIGINATOR: "operator", CODEX_PROXY_USER_AGENT: "operator-UA" });
+    const headers = projectIdentity(resolveIdentity(incoming, profile), incoming);
+    expect(headers.get("user-agent")).toBe("operator-UA");
+    expect(headers.get("originator")).toBe("operator");
+    expect(headers.get("x-codex-custom")).toBe("keep-me");
+  });
+
   it("synthesizes one coherent identity for a non-Codex client", () => {
     const identity = deterministicIdentity(new Headers({ "user-agent": "curl/8.0" }));
     const headers = projectIdentity(identity, new Headers({ "user-agent": "curl/8.0" }));
@@ -58,7 +126,7 @@ describe("projectIdentity", () => {
 
     expect(headers.get("user-agent")).toBe(config().userAgent);
     expect(headers.get("originator")).toBe(DEFAULT_ORIGINATOR);
-    expect(session).toBe("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    expect(session).toBe("018bcfe5-6800-7aaa-aaaa-aaaaaaaaaaaa");
     expect(headers.get("thread-id")).toBe(session);
     expect(headers.get("x-client-request-id")).toBe(session);
     expect(headers.get("x-codex-window-id")).toBe(`${session}:0`);
@@ -71,16 +139,53 @@ describe("projectIdentity", () => {
       installation_id: FIXED_INSTALLATION,
       session_id: session,
       thread_id: session,
-      turn_id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+      turn_id: "018bcfe5-6800-7bbb-bbbb-bbbbbbbbbbbb",
       window_id: `${session}:0`,
       request_kind: "turn",
       thread_source: "user",
-      sandbox: "none",
+      sandbox: "seccomp",
+      sandbox_mode: "workspace-write",
+      workspace_kind: "projectless",
+      window_number: 0,
+      context_window_id: "018bcfe5-6800-7ccc-8ccc-cccccccccccc",
+      history_initialization: "new",
+      root_turn_id: "018bcfe5-6800-7bbb-bbbb-bbbbbbbbbbbb",
+      turn_trigger: "user",
+      auto_review_enabled: false,
+      node_repl_auto_review_required: false,
+      node_repl_disabled: false,
+      analytics_enabled: false,
       turn_started_at_unix_ms: 1700000000000,
     });
+    // No request model or operator-supplied agent name in this fixture.
+    expect(turnMetadata).not.toHaveProperty("model");
+    expect(turnMetadata).not.toHaveProperty("agent_name");
+    // Field order is part of the observable fingerprint.
+    expect(Object.keys(turnMetadata)).toEqual([
+      "installation_id",
+      "session_id",
+      "thread_id",
+      "turn_id",
+      "window_id",
+      "window_number",
+      "context_window_id",
+      "request_kind",
+      "history_initialization",
+      "root_turn_id",
+      "thread_source",
+      "turn_trigger",
+      "sandbox",
+      "sandbox_mode",
+      "auto_review_enabled",
+      "node_repl_auto_review_required",
+      "node_repl_disabled",
+      "turn_started_at_unix_ms",
+      "analytics_enabled",
+      "workspace_kind",
+    ]);
   });
 
-  it("preserves genuine Codex UA, originator, and session values", () => {
+  it("replaces caller Codex UA and originator while preserving dynamic fields", () => {
     const incoming = new Headers({
       "user-agent": "codex-tui/0.145.0 (Ubuntu 24.04; x86_64) WezTerm (codex-tui; 0.145.0)",
       originator: "codex-tui",
@@ -96,8 +201,8 @@ describe("projectIdentity", () => {
     const identity = deterministicIdentity(incoming);
     const headers = projectIdentity(identity, incoming);
 
-    expect(headers.get("user-agent")).toBe(incoming.get("user-agent"));
-    expect(headers.get("originator")).toBe("codex-tui");
+    expect(headers.get("user-agent")).toBe(config().userAgent);
+    expect(headers.get("originator")).toBe(config().originator);
     expect(headers.get("session-id")).toBe("client-session");
     expect(headers.get("thread-id")).toBe("client-thread");
     expect(headers.get("x-client-request-id")).toBe("client-request");
@@ -170,9 +275,9 @@ describe("identity body projection", () => {
   it("injects metadata into a JSON object and keeps it coherent with headers", () => {
     const identity = deterministicIdentity();
     const body = new TextEncoder().encode('{"model":"gpt-5.6-terra","stream":true}');
-    const output = identity.ensureBodyMetadata("application/json", body);
-    const value = JSON.parse(new TextDecoder().decode(output));
-    const headers = projectIdentity(identity, new Headers());
+    const projected = identity.ensureBodyMetadataResult("application/json", body);
+    const value = JSON.parse(new TextDecoder().decode(projected.body));
+    const headers = projectIdentity(identity, new Headers(), projected.turnMetadata);
     const turnMetadata = JSON.parse(headers.get("x-codex-turn-metadata") ?? "{}");
 
     expect(value).toMatchObject({ model: "gpt-5.6-terra", stream: true });
@@ -182,6 +287,8 @@ describe("identity body projection", () => {
       thread_id: headers.get("thread-id"),
       session_id: headers.get("session-id"),
       turn_id: turnMetadata.turn_id,
+      root_turn_id: turnMetadata.turn_id,
+      originator: headers.get("originator"),
       "x-codex-turn-metadata": headers.get("x-codex-turn-metadata"),
     });
   });
@@ -214,6 +321,11 @@ describe("identity body projection", () => {
       "beta",
       "turn",
       1700000000000,
+      "context",
+      "seccomp",
+      "workspace-write",
+      "projectless",
+      "",
     );
 
     const raw = identity.turnMetadataJson();
@@ -222,6 +334,63 @@ describe("identity body projection", () => {
     expect(raw).toContain("\\u00e9");
     expect(raw).not.toContain("\u00e9");
     expect(JSON.parse(raw).thread_id).toBe("t\u00e9st-\u4e2d\u6587");
+  });
+
+  it("takes the turn-metadata model from the body when it is projected", () => {
+    const identity = deterministicIdentity();
+    const body = new TextEncoder().encode('{"model":"gpt-5.6-terra","stream":true}');
+    const projected = identity.ensureBodyMetadataResult("application/json", body);
+    const headers = projectIdentity(identity, new Headers(), projected.turnMetadata);
+
+    expect(projected.turnMetadata).toBe(headers.get("x-codex-turn-metadata"));
+    const turnMetadata = JSON.parse(headers.get("x-codex-turn-metadata") ?? "{}");
+    expect(turnMetadata.model).toBe("gpt-5.6-terra");
+    expect(turnMetadata.workspace_kind).toBe("projectless");
+  });
+
+  it("uses the operator profile and shares one serialized turn with the body", () => {
+    const profile = readIdentityConfig({
+      CODEX_PROXY_TURN_SANDBOX: "custom", CODEX_PROXY_TURN_SANDBOX_MODE: "read-only",
+      CODEX_PROXY_TURN_WORKSPACE_KIND: "project", CODEX_PROXY_TURN_AGENT_NAME: "agent",
+    });
+    const identity = resolveIdentity(new Headers(), profile);
+    const input = new TextEncoder().encode(JSON.stringify({ model: "模型".repeat(256) }));
+    const projected = identity.ensureBodyMetadataResult("application/json", input);
+    const turn = projectIdentity(identity, new Headers(), projected.turnMetadata).get("x-codex-turn-metadata")!;
+    const metadata = JSON.parse(new TextDecoder().decode(projected.body)).client_metadata;
+    expect(Object.keys(metadata)).toHaveLength(8);
+    expect(metadata["x-codex-turn-metadata"]).toBe(turn);
+    expect(Object.keys(JSON.parse(turn))).toHaveLength(22);
+    expect(JSON.parse(turn)).toMatchObject({
+      sandbox: "custom", sandbox_mode: "read-only", workspace_kind: "project",
+      agent_name: "agent", model: "模型".repeat(256),
+    });
+  });
+
+  it("keeps numbered windows consistent with the caller hint", () => {
+    const identity = deterministicIdentity(new Headers({ "x-codex-window-id": "thread:2" }));
+    expect(JSON.parse(identity.turnMetadataJson())).toMatchObject({ window_id: "thread:2", window_number: 2 });
+  });
+
+  it.each([
+    ['{"turn_id":"child","root_turn_id":"root"}', "child", "root"],
+    ['{"turn_id":"child"}', "child", "child"],
+    ["not-json", undefined, undefined],
+  ])("honors supplied turn IDs without rewriting %s", (raw, turn, root) => {
+    const identity = deterministicIdentity(new Headers({ "x-codex-turn-metadata": raw }));
+    const body = identity.ensureBodyMetadata("application/json", new TextEncoder().encode("{}"));
+    const metadata = JSON.parse(new TextDecoder().decode(body)).client_metadata;
+    expect(metadata["x-codex-turn-metadata"]).toBe(raw);
+    expect(metadata.turn_id).toBe(turn ?? identity.turnId);
+    expect(metadata.root_turn_id).toBe(root ?? identity.turnId);
+  });
+
+  it("preserves an explicit empty JSON turn in both locations", () => {
+    const headers = new Headers({ "x-codex-turn-metadata": "{}" });
+    const identity = deterministicIdentity(headers);
+    const result = identity.ensureBodyMetadataResult("application/json", new TextEncoder().encode('{"model":"m"}'));
+    expect(projectIdentity(identity, headers, result.turnMetadata).get("x-codex-turn-metadata")).toBe("{}");
+    expect(JSON.parse(new TextDecoder().decode(result.body)).client_metadata["x-codex-turn-metadata"]).toBe("{}");
   });
 
   it("leaves an existing client_metadata body byte-for-byte unchanged", () => {

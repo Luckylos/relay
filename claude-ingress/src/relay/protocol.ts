@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+
 export type ProtocolErrorCode =
   | "unsupported_version"
   | "invalid_field"
@@ -87,22 +89,9 @@ export function normalizeHeaderValue(value: string): string {
     throw new ProtocolError("invalid_header_value", "header value contains CR/LF");
   }
 
-  let normalized = "";
-  let pendingWhitespace = false;
-  for (const character of value) {
-    if (character === " " || character === "\t") {
-      if (normalized.length > 0) {
-        pendingWhitespace = true;
-      }
-      continue;
-    }
-    if (pendingWhitespace) {
-      normalized += " ";
-      pendingWhitespace = false;
-    }
-    normalized += character;
-  }
-  return normalized;
+  // Only SP and HTAB are whitespace in the signed representation.
+  if (!/[ \t]/.test(value)) return value;
+  return value.replace(/[ \t]+/g, " ").replace(/^ | $/g, "");
 }
 
 export function canonicalizeHeaders(
@@ -133,11 +122,8 @@ export function canonicalizeHeaders(
 }
 
 export function base64UrlEncode(bytes: Uint8Array): string {
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  // The existing nodejs_compat runtime can encode this exact view directly.
+  return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString("base64url");
 }
 
 export function base64UrlDecode(value: string): Uint8Array {
@@ -163,7 +149,21 @@ function validateDigest(field: string, value: string): void {
   }
 }
 
+export interface PreparedCanonicalRequest {
+  readonly canonical: string;
+  readonly encodedTarget: string;
+  readonly encodedHeaders: string;
+}
+
 export function buildCanonicalRequest(input: RelaySigningInput, bodySha256: string): string {
+  return prepareCanonicalRequest(input, bodySha256).canonical;
+}
+
+// The signature and envelope share these exact encodings; prepare them once.
+export function prepareCanonicalRequest(
+  input: RelaySigningInput,
+  bodySha256: string,
+): PreparedCanonicalRequest {
   // Resolved before any other validation so an unsupported generation is
   // reported as such rather than as whichever field happens to fail first.
   const separator = domainSeparator(input.version);
@@ -189,7 +189,7 @@ export function buildCanonicalRequest(input: RelaySigningInput, bodySha256: stri
   const canonicalHeaders = canonicalizeHeaders(input.headers);
   const encodedTarget = base64UrlEncode(textEncoder.encode(input.target));
   const encodedHeaders = base64UrlEncode(textEncoder.encode(canonicalHeaders));
-  return [
+  const canonical = [
     separator,
     input.keyId,
     String(input.timestamp),
@@ -199,6 +199,7 @@ export function buildCanonicalRequest(input: RelaySigningInput, bodySha256: stri
     bodySha256,
     encodedHeaders,
   ].join("\n");
+  return { canonical, encodedTarget, encodedHeaders };
 }
 
 export function utf8(value: string): Uint8Array {

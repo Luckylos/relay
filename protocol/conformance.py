@@ -77,12 +77,14 @@ def fixture_copies(version: int) -> tuple[pathlib.Path, ...]:
         ROOT / "egress-relay" / "tests" / "fixtures" / name,
         ROOT / "codex-ingress" / "test" / "fixtures" / name,
         ROOT / "claude-ingress" / "test" / "fixtures" / name,
+        ROOT / "agy-ingress" / "test" / "fixtures" / name,
     )
 
 # The two Worker packages, each driven through its own copy of the protocol code.
 TS_PACKAGES = (
     ("ts-codex", ROOT / "codex-ingress"),
     ("ts-claude", ROOT / "claude-ingress"),
+    ("ts-agy", ROOT / "agy-ingress"),
 )
 
 

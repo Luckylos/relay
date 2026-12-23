@@ -5,21 +5,9 @@ on:
     branches: [main]
   pull_request:
 
-# Four independent jobs, deliberately not chained: `egress-relay`, `codex-ingress`
-# and `claude-ingress` must each stay buildable and testable on their own, so none
-# gates the others. That independence is the point of the layout -- each is a
-# separate deployment artifact with its own rollback.
-#
-# `conformance` is the only job that spans them, and it carries the two checks
-# that exist because of the duplication that independence requires:
-#
-#   * shared_drift.py -- the files both Worker packages carry byte-identical
-#     really are identical, and every file is classified as shared, deliberately
-#     divergent, or package-local.
-#   * conformance.py -- the wire protocol, implemented four times (Rust, two
-#     TypeScript Workers, Python probe), agrees over shared vectors in every live
-#     generation, and each subtree's copy of every fixture matches the canonical
-#     one.
+# The Rust relay and three Workers build independently.
+# The conformance job checks shared Worker files and compares the Rust,
+# Python and three TypeScript implementations against both protocol versions.
 jobs:
   egress-relay:
     runs-on: ubuntu-latest
@@ -77,13 +65,31 @@ jobs:
       # typecheck + vitest (workerd pool) + wrangler dry-run build.
       - run: npm run check
 
+  agy-ingress:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agy-ingress
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agy-ingress/package-lock.json
+
+      - run: npm ci
+      # typecheck + vitest (workerd pool) + wrangler dry-run build.
+      - run: npm run check
+
   conformance:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Shared-code byte identity between the two Workers
-        # The two packages carry identical relay plumbing on purpose, so each can
+      - name: Shared-code byte identity across every Worker package
+        # Every package carries identical relay plumbing on purpose, so each can
         # deploy and roll back alone. conformance.py gates the wire protocol more
         # deeply; this gate covers the full declared shared surface, including
         # src/pipeline.ts, src/headers.ts, src/target.ts and src/redirect.ts,
@@ -105,6 +111,7 @@ jobs:
           cache-dependency-path: |
             codex-ingress/package-lock.json
             claude-ingress/package-lock.json
+            agy-ingress/package-lock.json
 
       - name: Install codex-ingress dependencies
         working-directory: codex-ingress
@@ -115,13 +122,17 @@ jobs:
         working-directory: claude-ingress
         run: npm ci
 
+      - name: Install agy-ingress dependencies
+        working-directory: agy-ingress
+        run: npm ci
+
       - name: Cross-language protocol conformance
         # Verifies each subtree's fixture copies are byte-identical to the
-        # canonical protocol/relay-protocol-v{1,2}.json, then drives all four
+        # canonical protocol/relay-protocol-v{1,2}.json, then drives all five
         # implementations over shared vectors covering ASCII header ordering,
         # SPACE/TAB-only whitespace folding, non-ASCII targets and empty
         # header/body edge cases. Every vector runs once per live generation, so
         # a runner that ignored a vector's version would pass v1 while never
         # signing a v2 byte. Any divergence in canonical form or HMAC fails --
-        # including divergence between the two Workers' own copies.
+        # including divergence between any two packages' own copies.
         run: python3 protocol/conformance.py

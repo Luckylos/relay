@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "evidence": "resumption-verification; controlled local-gateway runtime plus separate installed-artifact/static-source inspection",
+  "verified_at_utc": "2026-11-16T12:04:47+00:00",
+  "scope": "client-baseline tools/docs only; user separately authorized the three small Single Authoritative Projection documents; no ingress/relay implementation changes",
+  "installed_artifacts": {
+    "result": "passed: inspector output exactly matched the existing installed-artifacts.json",
+    "source": "tools/client-baseline/inspect_install.py and known global installation paths only; no config/auth files read",
+    "codex_version": "0.169.0",
+    "codex_native_sha256": "b452ca20f838a8855a88a41050ee4a694033fff4ea3ecdad5633e6e0e8d13f2b",
+    "claude_version": "2.1.325",
+    "claude_native_sha256": "0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf",
+    "discovery": "Existing static literal offsets/counts rechecked against native bytes, including 0.128.0, 59cf53e54c78 and embedded runtime string. Presence is not reachable-code or complete-registry proof.",
+    "not_performed": ["CLI install/update", "registry lookup", "download/signature/install-chain verification"]
+  },
+  "preserved_claude_runtime": {
+    "result": "passed; no new Claude starts during resumption",
+    "fixtures": ["claude-print-sonnet.json", "claude-print-haiku.json"],
+    "scratch": ["/opt/llm-egress-baseline-claude-final", "/opt/llm-egress-baseline-claude-haiku-final"],
+    "checks": [
+      "Existing fixtures initially matched scratch sanitized files exactly",
+      "Every request regenerated exactly from scratch raw headers/body through the allowlist with shared file-local aliases",
+      "Every parsed ClientHello matched scratch binary capture",
+      "Two Sonnet starts and one Haiku start exited zero, not timed out, stdout contained OFFLINE_OK",
+      "Native SHA256 matches current globally installed Claude native",
+      "Sonnet device alias same across starts, session/header alias changes; no API-key identity derivation algorithm inferred",
+      "Sonnet thinking adaptive/display omitted, output_config.effort high; Haiku enabled/display omitted and Claude-Code beta present",
+      "Both samples omit redact-thinking; existing body.ts considers every defined display, including omitted, present",
+      "ASCII attribution case rechecked: old salted original-prompt suffix 5b6 matches wire; first wire reminder instead gives 589, so no wire-instruction rewrite"
+    ],
+    "manifest_correction": "Pre-resumption clean_environment set SSL_CERT_FILE/REQUESTS_CA_BUNDLE/NODE_EXTRA_CA_CERTS but not CODEX_CA_CERTIFICATE. Old hardcoded manifests incorrectly listed it. Only trust-condition descriptions were corrected; traffic/native/discovery data preserved."
+  },
+  "codex_runtime": {
+    "result": "passed: final accepted fixture codex-exec.json",
+    "capture_time_utc": "2026-11-16T11:45:33.594112+00:00",
+    "scratch": "/opt/llm-egress-baseline-codex-resumed-final-2",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python3 tools/client-baseline/capture.py --scratch /opt/llm-egress-baseline-codex-resumed-final-2 --client codex --repeat 2 --timeout 40",
+    "starts": 2,
+    "requests": 2,
+    "connections": 2,
+    "exit_codes": [0, 0],
+    "collector_errors": [],
+    "checks": [
+      "Automatic unshare --user --map-root-user --net; only lo, no routes; clean bootstrap and CLI environment; synthetic cwd and fake keys",
+      "Official CODEX_CA_CERTIFICATE and SSL_CERT_FILE point to the newly generated private CA; normal verification; manifest trust keys derive from actual environment",
+      "Explicit non-reserved offline-baseline provider; loopback base_url /v1; env_key OPENAI_API_KEY; wire_api responses; supports_websockets false",
+      "Real HTTP/2 POST /v1/responses with JSON request and Accept text/event-stream",
+      "Per-start request/connection indices [0] and [1]; actual stdout item.completed OFFLINE_OK and turn.completed; no stderr ERROR",
+      "Allowlist replay from original raw request and ClientHello replay passed; no raw credential, UUID, hex64 identity or agent path exported",
+      "Client SETTINGS ids/values 2=0,4=2097152,5=16384,6=16384; connection WINDOW_UPDATE delta 5177345, resulting window 5242880",
+      "Client ALPN offered h2,http/1.1; negotiated TLS1.3/h2; extension order differs across starts",
+      "Installation UUIDv4 same across starts; newly created thread/session/request UUIDv7 equal per start and differ across starts; window thread:0; root_turn equals turn UUIDv7",
+      "All seven client_metadata values strings; nested turn metadata JSON strings; raw header/body objects equal in these two samples, no body-only tool inventory; not a general equality rule"
+    ],
+    "uuid7_original_clocks": {
+      "evidence": "Decoded original UUIDv7 high 48 bits, exported by alias in identity_timestamps_unix_ms; raw random bits retained only in scratch",
+      "thread_session_request_unix_ms": [1794829532233, 1794829532484],
+      "turn_root_turn_unix_ms": [1794829532257, 1794829532509],
+      "context_window_unix_ms": [1794829532237, 1794829532489],
+      "separate_turn_started_at_unix_ms": [1794829532263, 1794829532516]
+    },
+    "offline_reprojection": "After final capture, decoded UUIDv7 clock fields were added from the retained raw request, with no additional CLI starts. All earlier projected fields remained identical."
+  },
+  "resumption_history": [
+    {
+      "scratch": "/opt/llm-egress-baseline-codex-resumed-1",
+      "result": "first resumed explicit-provider attempt passed; two exec starts, two HTTP2 requests; SSL_CERT_FILE trust before official CODEX_CA_CERTIFICATE fix",
+      "capture_time_utc": "2026-11-16T11:39:17.465276+00:00"
+    },
+    {
+      "scratch": "/opt/llm-egress-baseline-codex-resumed-final",
+      "result": "failed in controller before any CLI start: HOME precreation conflicted with inside mkdir exist_ok=False; fixed with empty/idempotent scratch preparation and regression coverage"
+    },
+    {
+      "scratch": "/opt/llm-egress-baseline-codex-resumed-final-2",
+      "result": "final resumed official-CA attempt passed; no isolation bypass; second CLI correction/acquisition configuration"
+    }
+  ],
+  "historical_failures": {
+    "source": "codex-exec-blocked.json; /opt/llm-egress-baseline-codex-first and /opt/llm-egress-baseline-codex-second",
+    "result": "preserved, not rerun; reserved built-in provider override rejected; default-provider endpoint-env attempt never reached local sink",
+    "caveat": "Does not establish complete OPENAI_BASE_URL or attempted hostname semantics; failed starts are not request/transport evidence"
+  },
+  "separate_fixed_tag_source": {
+    "evidence": "coordinator-supplied read-only official rust-v0.169.0 source check; not fetched by acquisition writer and not runtime capture",
+    "sources": [
+      "https://github.com/openai/codex/blob/rust-v0.169.0/codex-rs/model-provider-info/src/lib.rs",
+      "https://github.com/openai/codex/blob/rust-v0.169.0/codex-rs/codex-api/src/endpoint/responses.rs",
+      "https://github.com/openai/codex/blob/rust-v0.169.0/codex-rs/core/src/responses_metadata.rs"
+    ],
+    "unexercised_source_conditions": [
+      "Custom provider websockets and requires_openai_auth default false",
+      "Session defaults to root thread; non-root/resume/fork paths not measured here",
+      "Header turn metadata removes tool inventory while body may contain it",
+      "Turn IDs may be auto-compact-N rather than UUIDv7",
+      "Compression gated on flag plus Codex backend auth plus OpenAI provider",
+      "compactV2 uses Responses, not an assumed old compact route"
+    ]
+  },
+  "independent_relay_comparator": {
+    "result": "passed: coordinator-supplied source hash and structured measurements verified; no Rust/harness execution by acquisition writer",
+    "source": "/opt/relay-verifier-QNGTACno/attempt-2/measurements.json",
+    "source_sha256": "9476f3680a72271bb803bc2ea0ab98916706440f2aee20583778bf0a72c3d9e6",
+    "allowlisted_fixture": "relay-loopback.json",
+    "allowlisted_fixture_sha256": "66234dc4e2f9fc25f1fdc2982cc4c2491b4e608230c81203f371c4e7e8e5cb91",
+    "scope": "Production tls::build_tls_config/build_egress_client with private test CA/resolver injection; loopback only, normal verification; not public SSRF/deployed forwarding",
+    "checks": ["Two trusted starts TLS1.3/h2/200", "Untrusted CA UnknownIssuer and wrong SAN NotValidForName both before h2/application request", "Codex and relay observed cipher order, extension set, versions, ALPN, SETTINGS and windows match under similar but nonidentical loopback conditions", "Codex additionally advertises 0904/0905/0906 signatures, puts group 11ec first and shares 11ec/1216 plus 001d/32; relay group order classical-first and shares only 001d/32"],
+    "projection": "Removed raw extension/key material, HPACK/frame payloads, stdout/stderr, concrete namespaces/ports and private harness/CA paths; only allowlisted structured measurements copied",
+    "not_inferred": "CLI certificate-negative behavior, full transport parity, public target/SSRF behavior; trust/resolver/server details and GET/200 versus POST/SSE conditions differ"
+  },
+  "validation": {
+    "minimal_test_command": "PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider -q tools/client-baseline/test_capture.py",
+    "minimal_test_result": "passed: 11 tests",
+    "syntax_and_json": "passed: ast.parse all three tools Python files and json.loads baseline JSON files",
+    "regressions": ["nested turn-metadata allowlist/redaction/root links and UUIDv7 clock retention", "every repeat must capture request and synthetic success", "official CA clean env and automatic inside bootstrap; empty preparation reusable but populated config rejected", "checked-in runtime fixture identity/beta/HTTP2 invariants"],
+    "development_test_failures": "New tests initially lacked json import, then incorrectly double-parsed already-projected Claude metadata and asserted medium rather than the recorded high effort. Tests were corrected to the actual fixture schema/data; no business tests or requirements weakened.",
+    "active_lsp": {
+      "source": "active LSP probe, all 13 changed files including relay projection",
+      "diagnostics": 0,
+      "confirmed_clean": 10,
+      "inconclusive": 3,
+      "caveat": "Two Python files had no primary server answer; one other file had silent/push-only coverage. Zero diagnostics is not confirmation that those three files are clean."
+    },
+    "documentation_checks": "Passed: Python syntax, all baseline JSON parse, document links and no trailing whitespace; initial new table-row trailing space was corrected.",
+    "session_cache_caveat": "Cached ast-grep unchecked-call finding referred to former require_isolation nested check_output/json.loads despite surrounding try/except. Calls were split without changing error handling; active LSP did not reproduce a finding. Python primary coverage remains inconclusive.",
+    "production_gates": "Not rerun for this tools/docs-only phase. Coordinator separately reports Worker146/215 tests/builds, protocol12 vectors/6 copies, Rust fmt/tests/clippy --locked passed."
+  },
+  "not_verified": [
+    "Live upstream, paid request, real credential/login/OAuth/subscription",
+    "Actual CLI rejection of an untrusted private CA (negative test intentionally not added)",
+    "Codex no_stream, TUI, backend auth/default WS, compaction/auto-compact-N, compression, tool execution, retries/resume/fork, within-session multirequest or hint conflicts",
+    "Claude TUI/interactive/headless distinctions beyond measured print, count_tokens, OAuth, feature branches and complete reachable beta registry/fingerprint algorithm",
+    "DNS-name SNI, proxy CONNECT, TLS resumption, h2 extended-transfer windows",
+    "Public relay application/SSRF/deployed forwarding and implementation update; limited independent client loopback comparator is recorded separately"
+  ],
+  "raw_retention": "All raw CLI output/requests/ClientHello, CA/leaf keys and raw transport material remain only in private /opt scratch; no pcap, private key or raw-output files copied into repository."
+}

@@ -1,12 +1,13 @@
 # llm-egress-relay
 
-Monorepo for the HTTPS relay: two Cloudflare Worker ingresses and a Rust relay
+Monorepo for the HTTPS relay: three Cloudflare Worker ingresses and a Rust relay
 server that share one versioned wire protocol.
 
 ```
 llm-egress-relay/
 ├── codex-ingress/           Cloudflare Worker (TypeScript)  — Codex ingress
 ├── claude-ingress/          Cloudflare Worker (TypeScript)  — Claude ingress
+├── agy-ingress/             Cloudflare Worker (TypeScript)  — Antigravity CLI ingress
 ├── egress-relay/           Rust binaries                   — VPS egress
 ├── protocol/               Canonical wire-protocol fixtures + cross-subtree gates
 └── docs/                   Design and implementation plans
@@ -20,26 +21,26 @@ on one side could only be caught by hand-copying a fixture, and nothing turned
 red when the copies drifted. Here they share one history, one fixture and one CI
 run.
 
-## Two Workers, not one with two entrypoints
+## Three Workers, not one with three entrypoints
 
-`codex-ingress/` and `claude-ingress/` are separate packages that each carry their
+`codex-ingress/`, `claude-ingress/` and `agy-ingress/` are separate packages that each carry their
 own copy of the relay pipeline, signing, target and redirect code. They are
-deployed as two distinct Cloudflare Workers, so each must be installable,
+deployed as three distinct Cloudflare Workers, so each must be installable,
 testable, buildable, deployable and **roll-back-able on its own** — a shared
 source directory would have made one deploy able to break the other.
 
 The duplication is the cost of that independence: shared authored files are
-byte-identical between the two packages, so a fix has to land in both or one
+byte-identical across every package, so a fix has to land in all of them or one
 Worker silently keeps the old behaviour. Two gates cover that risk:
 
 - `protocol/shared_drift.py` requires every declared shared file to stay
   byte-identical, and
-  requires every file in either package to be classified as shared, deliberately
+  requires every file in any package to be classified as shared, deliberately
   divergent (with the reason), or package-local. A new file fails the gate until
   it is classified, so an unguarded copy cannot be added by default.
 - `protocol/conformance.py` covers the wire protocol more strongly still,
-  driving *both* TypeScript implementations over shared vectors rather than one
-  as a proxy for the other.
+  driving *every* TypeScript implementation over shared vectors rather than one
+  as a proxy for the others.
 
 The files most exposed are the ones carrying security semantics — `pipeline.ts`
 (fail-closed ordering), `target.ts` (SSRF policy) and `redirect.ts` (which keeps
@@ -48,18 +49,18 @@ security regression.
 
 The intended behavioural differences between them:
 
-| | `codex-ingress/` | `claude-ingress/` |
+| | `codex-ingress/` | `claude-ingress/` | `agy-ingress/` |
 | --- | --- | --- |
-| Caller identity | **Synthesized.** Callers are not Codex, but the upstream channel expects Codex-shaped traffic, so one resolved identity is projected into `user-agent`, `originator`, `x-codex-*` headers **and** the body's `client_metadata` | **Rebuilt from a pinned profile.** A caller may or may not be Claude Code, so one profile is applied to every request: identity headers and `anthropic-beta` derived from the body. See `claude-ingress/src/cloak/` |
-| Body | May gain `client_metadata` | Forwarded as-is except `metadata.user_id`; prompt content is never altered |
-| Upstream credential | Caller's `Authorization`, forwarded untouched | Caller's `x-api-key`, forwarded untouched |
-| Body ceiling | `CODEX_PROXY_MAX_BODY_BYTES` | `CLAUDE_PROXY_MAX_BODY_BYTES` |
+| Caller identity | **Synthesized.** Callers are not Codex, but the upstream channel expects Codex-shaped traffic, so one resolved identity is projected into `user-agent`, `originator`, `x-codex-*` headers **and** the body's `client_metadata` | **Rebuilt from a pinned profile.** A caller may or may not be Claude Code, so one profile is applied to every request: identity headers and `anthropic-beta` derived from the body. See `claude-ingress/src/cloak/` | **Rebuilt from what the client actually sends.** The Antigravity CLI sends exactly one identity header, so the ingress rebuilds `user-agent` and *drops* `x-goog-api-client` and friends rather than inventing them. See `agy-ingress/src/cloak/` and `docs/baselines/agy-2026-12-09/` |
+| Body | May gain `client_metadata` | Forwarded as-is except `metadata.user_id`; prompt content is never altered | Forwarded as-is except `metadata.ideType` on `/v1internal:*` |
+| Upstream credential | Caller's `Authorization`, forwarded untouched | Caller's `x-api-key`, forwarded untouched | Caller's `Authorization` or `x-goog-api-key`, forwarded untouched |
+| Body ceiling | `CODEX_PROXY_MAX_BODY_BYTES` | `CLAUDE_PROXY_MAX_BODY_BYTES` | `AGY_PROXY_MAX_BODY_BYTES` |
 
-Both projections are bounded the same way: they shape the request surface and
-never the caller's upstream credential. Neither Worker holds a credential of its
-own to substitute.
+Every projection is bounded the same way: it shapes the request surface and
+never the caller's upstream credential. None of these Workers holds a credential
+of its own to substitute.
 
-Both deploy with `ALLOWED_UPSTREAM_HOSTS = ""` — every public HTTPS host is
+All three deploy with `ALLOWED_UPSTREAM_HOSTS = ""` — every public HTTPS host is
 reachable, by decision. Each package's integration test asserts the binding is
 empty so the open contract cannot be narrowed by accident, and the enforcement
 code and its unit tests stay in place so re-narrowing is a one-value change.
@@ -71,7 +72,8 @@ identical by design and gated by each package's own tests.
 ## Subtree independence (a hard constraint)
 
 **No package depends on any other, and none depends on `protocol/` at build or
-test time.** Each of `codex-ingress/`, `claude-ingress/` and `egress-relay/` can be
+test time.** Each of `codex-ingress/`, `claude-ingress/`, `agy-ingress/` and
+`egress-relay/` can be
 extracted on its own and will typecheck, test and build.
 
 Concretely:
@@ -82,8 +84,9 @@ Concretely:
   - `egress-relay/tests/fixtures/relay-protocol-v{1,2}.json`
   - `codex-ingress/test/fixtures/relay-protocol-v{1,2}.json`
   - `claude-ingress/test/fixtures/relay-protocol-v{1,2}.json`
+  - `agy-ingress/test/fixtures/relay-protocol-v{1,2}.json`
 - `protocol/relay-protocol-v{1,2}.json` are the canonical copies. Byte-identity
-  with the three subtree copies is a **gated invariant**, not a filesystem fact.
+  with the four subtree copies is a **gated invariant**, not a filesystem fact.
 - v1 is frozen, not retired. Its fixture and signing domain stay exactly as
   shipped because a deployed v1 ingress can still be signing against them while
   the relay is already on v2.
@@ -144,21 +147,27 @@ cd claude-ingress
 npm ci
 npm run check
 
-# Shared-code byte identity between the two Workers (no toolchain needed)
+# Antigravity CLI Worker
+cd agy-ingress
+npm ci
+npm run check
+
+# Shared-code byte identity across every Worker package (no toolchain needed)
 python3 protocol/shared_drift.py
 python3 protocol/shared_drift.py --verbose   # list every file and its category
 
-# Cross-language protocol conformance (needs both toolchains)
+# Cross-language protocol conformance (needs every toolchain)
 python3 protocol/conformance.py
 ```
 
 ## The conformance gate
 
-The wire protocol is implemented four times:
+The wire protocol is implemented five times:
 `egress-relay/src/protocol/signing.rs`,
 `codex-ingress/src/relay/{protocol,signing}.ts`,
-`claude-ingress/src/relay/{protocol,signing}.ts`, and
-`egress-relay/scripts/relay_probe.py`. `protocol/conformance.py` drives all four
+`claude-ingress/src/relay/{protocol,signing}.ts`,
+`agy-ingress/src/relay/{protocol,signing}.ts`, and
+`egress-relay/scripts/relay_probe.py`. `protocol/conformance.py` drives all five
 over shared vectors and requires byte-identical canonical requests and HMAC
 signatures.
 
@@ -183,22 +192,38 @@ Two real defects were found and fixed this way: a Worker sorted header names wit
 `localeCompare` (locale-dependent, spec requires ASCII order), and the Python
 probe folded all Unicode whitespace via `str.split()`.
 
+## Request handling
+
+The [Codex Worker](codex-ingress/README.md#codex-header-identity-cloaking) uses the
+[interactive TUI 0.180.0 capture](docs/baselines/cli-2026-12-23/codex-tui.json).
+It generates UUIDv7 session and turn IDs, preserves caller hints, and fills
+missing `client_metadata`. The [Claude](claude-ingress/README.md) and
+[Antigravity](agy-ingress/README.md) Workers have their own client profiles.
+
+The relay accepts **64 KiB of decoded canonical headers**. An unpadded
+Base64URL block at that limit uses 87,382 bytes on the wire. The default
+request body limit remains 10 MiB. Individual upstreams can impose lower
+limits. Large requests can exceed the Cloudflare Workers Free CPU allowance
+even when forwarding succeeds.
+
 ## Deployment
 
-The three artifacts deploy independently and the repository layout does not
-change their paths.
+Deploy the Rust relay before enabling the larger header budget on a Worker.
+Older relay builds reject canonical header blocks above 32 KiB. Each Worker
+is deployed independently. Check the selected Wrangler configuration, domain
+and relay URL before deploying. For the default configurations, run only the
+command for the intended Worker.
 
 ```bash
-cd codex-ingress  && npx wrangler deploy
-cd claude-ingress && npx wrangler deploy
+(cd codex-ingress && npx wrangler deploy)
+(cd claude-ingress && npx wrangler deploy)
+(cd agy-ingress && npx wrangler deploy)
 ```
 
-Both Workers sign against the same relay key id, so `EGRESS_RELAY_SECRET` must be
-set to the **same value** in each (`npx wrangler secret put EGRESS_RELAY_SECRET`
-from the package directory). The relay's `KeyRing` is keyed by id, so this needs
-no relay-side change; the tradeoff is that the relay cannot tell the two Workers
-apart and so cannot revoke or rate-limit them independently.
+Workers configured with the same relay key ID must use the same
+`EGRESS_RELAY_SECRET`. Set it with `npx wrangler secret put EGRESS_RELAY_SECRET`
+in the corresponding package and select the same configuration as the deploy.
+A shared key prevents per-Worker revocation or rate limiting by key ID.
 
-`egress-relay/systemd/codex-https-relay.service` intentionally records the live
-deployment path (`/opt/codex-https-relay`), which is not this repository's
-location.
+The [systemd unit](egress-relay/systemd/codex-https-relay.service) uses
+`/opt/codex-https-relay`. Adjust the paths to match your installation.

@@ -94,7 +94,7 @@ describe("Claude Code cloak", () => {
       await worker.fetch(claudeCodeRequest(), ENV, context());
 
       const signed = signedHeaders(sentRequest(spy));
-      expect(signed.get("user-agent")).toBe("claude-cli/2.1.239 (external, cli)");
+      expect(signed.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
       expect(signed.get("user-agent")).not.toMatch(/2\.1\.185/);
       expect(signed.get("user-agent")).not.toMatch(/codex/i);
 
@@ -102,8 +102,8 @@ describe("Claude Code cloak", () => {
       // CPA-derived baseline omits (`lang` and `runtime`).
       expect(signed.get("x-stainless-lang")).toBe("js");
       expect(signed.get("x-stainless-runtime")).toBe("node");
-      expect(signed.get("x-stainless-package-version")).toBe("0.112.1");
-      expect(signed.get("x-stainless-runtime-version")).toBe("v26.3.0");
+      expect(signed.get("x-stainless-package-version")).toBe("0.128.0");
+      expect(signed.get("x-stainless-runtime-version")).toBe("v26.12.1");
       // Claims the host it actually runs on, not a more exotic one.
       expect(signed.get("x-stainless-os")).toBe("Linux");
       expect(signed.get("x-stainless-arch")).toBe("x64");
@@ -114,7 +114,7 @@ describe("Claude Code cloak", () => {
     }
   });
 
-  it("drops the caller's real Claude Code session identity", async () => {
+  it("replaces the caller session with the session from the shaped messages body", async () => {
     // A caller that is genuinely running Claude Code sends its own session and
     // agent ids. Forwarding them alongside this Worker's derived identity would
     // put two different machines behind one credential.
@@ -136,9 +136,13 @@ describe("Claude Code cloak", () => {
         context(),
       );
 
-      const signed = signedHeaders(sentRequest(spy));
+      const sent = sentRequest(spy);
+      const signed = signedHeaders(sent);
+      const shaped = await sent.json() as { metadata: { user_id: string } };
+      const session = JSON.parse(shaped.metadata.user_id).session_id as string;
+      expect(signed.get("x-claude-code-session-id")).toBe(session);
+      expect(session).not.toBe("11111111-2222-3333-4444-555555555555");
       for (const name of [
-        "x-claude-code-session-id",
         "x-claude-code-agent-id",
         "x-claude-remote-session-id",
         "anthropic-client-platform",
@@ -195,7 +199,7 @@ describe("Claude Code cloak", () => {
       expect(relayed.system).toEqual([
         {
           type: "text",
-          text: "x-anthropic-billing-header: cc_version=2.1.239.5e2; cc_entrypoint=cli;",
+          text: "x-anthropic-billing-header: cc_version=2.1.325.ff3; cc_entrypoint=sdk-cli;",
         },
         { type: "text", text: "be terse" },
       ]);

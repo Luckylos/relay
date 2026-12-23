@@ -8,8 +8,8 @@ VPS address rather than Cloudflare's.
 client → Worker → HTTPS relay (VPS) → dynamic HTTPS upstream:443
 ```
 
-> **Status:** the Worker side is complete and covered by tests. The relay is a
-> separate Rust service (`codex-https-relay`).
+> **Default profile** · Codex interactive TUI 0.180.0. See [identity and metadata rules](#codex-header-identity-cloaking).
+> The relay is a separate Rust service (`codex-https-relay`).
 >
 > **Package independence:** this directory is a standalone deployment
 > artifact. It carries its own copy of the relay pipeline, signing and target
@@ -31,11 +31,11 @@ The first path segment is the upstream hostname. The remaining path and query
 are preserved, and the upstream scheme is always HTTPS:
 
 ```text
-https://worker.example.com/api.openai.com/v1/responses?stream=true
-→ https://api.openai.com/v1/responses?stream=true
+https://worker.example.com/api.openai.com/v1/responses
+→ https://api.openai.com/v1/responses
 ```
 
-A hostname-only target is valid and resolves to `/`.
+A hostname-only target forwards to `/` through the original signed-relay path, subject to the normal target policy.
 
 Rejected with `400 invalid_target`: non-HTTPS schemes, credentials, explicit
 ports, IP literals, `localhost`, malformed hostnames, and a first segment that
@@ -50,16 +50,14 @@ DNS-time address policy is the only thing preventing private-range egress.
 
 ## Client authentication
 
-There is none. The Worker is an open endpoint by design: point any
-OpenAI-compatible client's base URL at it and it works, with no Worker-specific
-credential and no custom headers.
+There is no **Worker-specific** credential. Upstream credentials are forwarded under the original header rules; the Worker does not impose a new CLI authentication scheme. Requests without credentials can reach upstream, which decides their authorization.
 
 ```bash
 curl --request POST \
-  --url 'https://worker.example.com/api.openai.com/v1/responses?stream=true' \
+  --url 'https://worker.example.com/api.openai.com/v1/responses' \
   --header 'Authorization: Bearer ***' \
   --header 'Content-Type: application/json' \
-  --data '{"model":"gpt-5.6","stream":true}'
+  --data '{"model":"gpt-5.4","stream":true,"input":[{"role":"user","content":"hi"}],"tools":[]}'
 ```
 
 The only credential involved is the caller's own upstream key in
@@ -170,31 +168,25 @@ scheme, credentials, explicit non-default port, invalid hostname, empty, or
 containing CR/LF/tab — returns `502 invalid_upstream_redirect`. It is never
 passed through, because that would take the client off the relay path.
 
-## Codex identity projection
+## Codex header identity cloaking
 
-The Worker ports the observable identity behavior of the Rust reference
-implementation:
+The default is **Codex interactive TUI 0.180.0**, with originator `codex-tui`:
 
-- canonical `user-agent`, `originator`, `session-id`, `thread-id`, request,
-  window, beta-feature, and turn-metadata headers are projected consistently,
-  pinned to the Codex CLI `0.149.0` profile;
-- `x-client-request-id` and `x-codex-window-id` are derived from the thread id,
-  matching `Session::current_window_id()`'s `{thread_id}:{window_number}`;
-- `accept-encoding` and `x-codex-installation-id` are deliberately not sent on a
-  main `/responses` turn: upstream never sets the former, and the latter is
-  compaction-only. The installation id still travels in the body's
-  `client_metadata`. Caller-supplied copies are stripped, not forwarded;
-- turn metadata is serialized with non-ASCII escaped to `\uXXXX` so it is a
-  valid header value;
-- genuine client-supplied Codex identity values are preserved;
-- duplicate casing/alias variants are removed before one canonical value is set;
-- JSON object bodies with `Content-Type: application/json` receive coherent
-  `client_metadata` when absent, and an existing `client_metadata` is preserved
-  byte-for-byte;
-- non-JSON, invalid-JSON, array, scalar, and untyped bodies pass through
-  untouched.
+```text
+codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)
+```
 
-The Worker does not send the Rust-only `version` or `conversation_id` fields.
+The configured UA and originator replace the caller's values on every request, including values beginning with `codex-` or `codex_`. Capture evidence is in [the interactive TUI baseline](../docs/baselines/cli-2026-12-23/codex-tui.json). The [earlier exec capture](../docs/baselines/cli-2026-11-16/README.md) documents a different client mode.
+
+Caller-supplied session and thread IDs take precedence, with hyphenated aliases first. A missing session gets a fresh UUIDv7. The thread defaults to the session, the request ID to the thread, and the window to `thread:0`. The generated installation ID is UUIDv4. Turn and context-window IDs are generated per request as UUIDv7. The Worker stores no session state across requests. The default beta is `remote_compaction_v2`.
+
+A nonempty caller `x-codex-turn-metadata` (including `{}`) passes through unchanged. Generated user-turn metadata has 20 base fields. A nonempty string model of at most 512 UTF-16 code units adds one field. Longer values stay in the request body only to limit header growth. Setting `CODEX_PROXY_TURN_AGENT_NAME` adds the optional 22nd field. The HK relay accepts up to 64 KiB (65,536 decoded bytes) of canonical headers. The Worker estimates space while copying headers and recounts large sets in UTF-8. If expanded metadata would exceed its budget, it falls back to the nine core fields. A request that still exceeds the relay limit will fail. Upstreams may have lower limits. Caller headers are never truncated to fit. The sandbox, sandbox mode and workspace defaults can be changed with `CODEX_PROXY_TURN_SANDBOX`, `CODEX_PROXY_TURN_SANDBOX_MODE` and `CODEX_PROXY_TURN_WORKSPACE_KIND`.
+
+JSON objects missing `client_metadata` receive eight entries including `originator`, `root_turn_id` and the same turn string used in the header. Existing metadata of any type, malformed JSON, non-object and non-JSON bodies retain their original bytes. The Worker leaves model, input, stream, tools and cache keys alone. It strips the standalone installation header and `accept-encoding`. It forwards caller-supplied `x-codex-exclude*` and unknown Codex headers without adding exclusion directives.
+
+Routes, methods, media types and upstream credentials are handled by the original ingress/relay path. Header cloaking adds no CLI admission checks or credential/target identity scope. Original relay-envelope HMAC signing and target/security policy remain in force.
+
+All existing `CODEX_PROXY_*` operator overrides remain available, including complete `CODEX_PROXY_USER_AGENT` replacement. Empty strings fall back; values are not trimmed. Overrides are not rejected for differing from the default mode.
 
 ## Limits and error mapping
 
@@ -206,7 +198,7 @@ The Worker does not send the Rust-only `version` or `conversation_id` fields.
 | Relay config missing or malformed | `502` | `relay_unavailable` |
 | Relay call failed | `502` | `relay_unavailable` |
 | Unsafe upstream `Location` | `502` | `invalid_upstream_redirect` |
-| Identity/body projection failed | `502` | `upstream_error` |
+| Unexpected identity/body projection fault | `502` | `upstream_error` |
 
 Every response in this table terminates the current Worker attempt. The Worker
 does not retry it and never bypasses the relay. A genuine upstream `4xx` or `5xx`
@@ -257,16 +249,18 @@ domain (`.openai.com` does not match `evil-openai.com`). The same rule is applie
 to upstream redirects, so a redirect cannot reach a host a client could not have
 requested directly.
 
-The deployed value is empty, which permits every public HTTPS host:
+The checked-in allowlist default is empty, permitting any public HTTPS host that
+passes the original target and relay checks:
 
 ```text
 ALLOWED_UPSTREAM_HOSTS = ""
 ```
 
-That is an accepted trade-off for this deployment, not an oversight: the
-integration test asserts the binding is empty, so the open contract cannot be
-narrowed by accident — and the enforcement code plus its unit tests remain in
-place, so re-narrowing is a one-value change:
+Integration tests assert the actual local test bindings have an empty allowlist
+and exercise the exported Worker with mocked upstream fetches, alongside
+synthetic unit cases. Production deployment bindings were not inspected or
+changed. Allowlist enforcement remains tested, so re-narrowing is a one-value
+operator decision:
 
 ```text
 ALLOWED_UPSTREAM_HOSTS = "ps.air-outer.com,.openai.com"
@@ -304,7 +298,8 @@ Verified:
 - `npm run check`: typecheck, full Vitest suite, Wrangler dry-run build;
 - relay protocol v1 and v2 signing against the shared fixtures, byte-compatible
   with the Rust implementation;
-- open ingress: no client credential required, and a client-supplied control
+- open ingress: no Worker credential required (own upstream API key required),
+  and a client-supplied control
   header cannot forge the relay envelope under either prefix;
 - upstream allowlist: a disallowed target fails `400 invalid_target` with **zero**
   egress calls, checked before the body is read;
@@ -326,6 +321,8 @@ Not yet verified:
 
 - end-to-end request from a deployed Worker through a deployed relay to a real
   upstream API, including SSE, driven by a stock client with no custom headers.
+
+Redirect follow-ups use the original ingress path, including unknown routes. Existing operator overrides retain their original behavior. Local tests cover actual Worker bindings and mocked signed-relay forwarding; they do not establish paid-upstream or full CLI/transport equivalence.
 
 A local adapter is no longer required: it existed only to inject the retired
 `X-Codex-Relay-Token`, and clients now need nothing beyond a base URL.

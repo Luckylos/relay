@@ -761,9 +761,36 @@ async fn only_the_fixed_forward_route_accepts_post_and_health_is_generic() {
 /// accidentally couples them (a shared prefix constant, a shared version field)
 /// fails here instead of silently testing one generation twice.
 fn signed_request_v2(nonce: &str) -> Request<Body> {
+    signed_v2_with_headers(
+        nonce,
+        vec![["content-type".to_owned(), "application/json".to_owned()]],
+    )
+}
+
+#[tokio::test]
+async fn canonical_header_limit_counts_decoded_bytes() {
+    for size in [32768, 32769, 65535, 65536, 65537] {
+        let calls = Arc::new(AtomicUsize::new(0));
+        // Canonical form is "x-pad:<value>\n", including the final LF.
+        let headers = vec![["x-pad".to_owned(), "a".repeat(size - 7)]];
+        let request = signed_v2_with_headers("AQEBAQEBAQEBAQEBAQEBAQ", headers);
+        let response = app_with(calls.clone()).oneshot(request).await.unwrap();
+        if size <= 65536 {
+            assert_eq!(response.status(), StatusCode::ACCEPTED, "{size}");
+            assert_eq!(calls.load(Ordering::SeqCst), 1);
+        } else {
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body = to_bytes(response.into_body(), 4096).await.unwrap();
+            let error: serde_json::Value = serde_json::from_slice(&body).unwrap();
+            assert_eq!(error["error"]["type"], "relay_headers_too_large");
+            assert_eq!(calls.load(Ordering::SeqCst), 0);
+        }
+    }
+}
+
+fn signed_v2_with_headers(nonce: &str, headers: Vec<[String; 2]>) -> Request<Body> {
     let method = "POST";
     let target = "https://api.example.com/v1/responses";
-    let headers = vec![["content-type".to_owned(), "application/json".to_owned()]];
     let body = br#"{"model":"fixture"}"#.to_vec();
     let input = RelaySigningInput {
         version: 2,

@@ -1,0 +1,538 @@
+{
+  "schema_version": 1,
+  "client": "codex",
+  "version": "0.169.0",
+  "binary_path": "/usr/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+  "binary_sha256": "b452ca20f838a8855a88a41050ee4a694033fff4ea3ecdad5633e6e0e8d13f2b",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.1.0-55-amd64",
+    "libc": [
+      "glibc",
+      "2.36"
+    ]
+  },
+  "collected_at_utc": "2026-11-16T11:45:33.594112+00:00",
+  "evidence": "controlled-runtime-capture",
+  "mode": "local-gateway",
+  "scenario": "default",
+  "response_mode": "sse",
+  "authentication": "explicit synthetic API key; no OAuth/subscription identity",
+  "isolation": {
+    "new_user_net_namespace": true,
+    "interfaces": [
+      "lo"
+    ],
+    "routes": [],
+    "empty_environment": true,
+    "synthetic_cwd": true,
+    "fake_credentials": true
+  },
+  "tls_conditions": {
+    "endpoint": "https://127.0.0.1:<ephemeral-port>",
+    "sni": "IP literal; no SNI expected",
+    "server": "Python 3.11.2 / OpenSSL 3.0.22 25 Aug 2026",
+    "server_alpn": [
+      "h2",
+      "http/1.1"
+    ],
+    "private_ca_sha256": "8956789c2ad92f94c75151dff0a133fe5688482ca6296ba8396516d668079f7d",
+    "verification_disabled": false,
+    "trust_env": [
+      "SSL_CERT_FILE",
+      "REQUESTS_CA_BUNDLE",
+      "NODE_EXTRA_CA_CERTS",
+      "CODEX_CA_CERTIFICATE"
+    ],
+    "minimum_server_tls": "TLSv1.2",
+    "server_cipher_policy": "Python SSLContext defaults; TLS1.3 enabled"
+  },
+  "launch": {
+    "argv": [
+      "/usr/bin/codex",
+      "exec",
+      "--skip-git-repo-check",
+      "--ephemeral",
+      "--ignore-user-config",
+      "--ignore-rules",
+      "-c",
+      "check_for_update_on_startup=false",
+      "-c",
+      "analytics.enabled=false",
+      "-c",
+      "feedback.enabled=false",
+      "-c",
+      "model_provider=\"offline-baseline\"",
+      "-c",
+      "model_providers.offline-baseline={name=\"Offline baseline\",base_url=\"https://127.0.0.1:<ephemeral-port>/v1\",env_key=\"OPENAI_API_KEY\",wire_api=\"responses\",supports_websockets=false}",
+      "-m",
+      "gpt-5.4",
+      "--json",
+      "Reply OFFLINE_OK only. Do not use tools."
+    ],
+    "mode": "exec",
+    "stdin": "DEVNULL",
+    "stdout": "pipe/file; not a terminal",
+    "same_scratch_config_across_repeats": true
+  },
+  "runs": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "output_contains_offline_ok": true,
+      "request_indices": [
+        0
+      ],
+      "connection_indices": [
+        0
+      ]
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "output_contains_offline_ok": true,
+      "request_indices": [
+        1
+      ],
+      "connection_indices": [
+        1
+      ]
+    }
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "output_contains_offline_ok": true,
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/v1/responses",
+      "header_names": [
+        ":method",
+        ":scheme",
+        ":authority",
+        ":path",
+        "x-codex-beta-features",
+        "x-codex-window-id",
+        "x-codex-turn-metadata",
+        "x-client-request-id",
+        "session-id",
+        "thread-id",
+        "accept",
+        "content-type",
+        "authorization",
+        "originator",
+        "user-agent",
+        "content-length"
+      ],
+      "headers": {
+        "x-codex-beta-features": "remote_compaction_v2",
+        "x-codex-window-id": "<id-1>:0",
+        "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1794829532263,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"agent_name\":\"<redacted-agent-name>\"}",
+        "x-client-request-id": "<id-1>",
+        "session-id": "<id-1>",
+        "thread-id": "<id-1>",
+        "accept": "text/event-stream",
+        "content-type": "application/json",
+        "originator": "codex_exec",
+        "user-agent": "codex_exec/0.169.0 (Debian 12.0.0; x86_64) dumb (codex_exec; 0.169.0)"
+      },
+      "body": {
+        "keys": [
+          "client_metadata",
+          "include",
+          "input",
+          "model",
+          "parallel_tool_calls",
+          "prompt_cache_key",
+          "reasoning",
+          "store",
+          "stream",
+          "tool_choice",
+          "tools"
+        ],
+        "model": "gpt-5.4",
+        "stream": true,
+        "store": false,
+        "parallel_tool_calls": true,
+        "tool_choice": "auto",
+        "reasoning": {
+          "summary": "auto"
+        },
+        "include": [
+          "reasoning.encrypted_content"
+        ],
+        "prompt_cache_key": "<id-1>",
+        "client_metadata_keys": [
+          "root_turn_id",
+          "session_id",
+          "thread_id",
+          "turn_id",
+          "x-codex-installation-id",
+          "x-codex-turn-metadata",
+          "x-codex-window-id"
+        ],
+        "client_metadata": {
+          "session_id": "<id-1>",
+          "x-codex-window-id": "<id-1>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1794829532263,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"agent_name\":\"<redacted-agent-name>\"}",
+          "root_turn_id": "<id-3>",
+          "thread_id": "<id-1>",
+          "turn_id": "<id-3>",
+          "x-codex-installation-id": "<id-2>"
+        },
+        "attribution": [],
+        "input_shape": {
+          "type": "list",
+          "length": 4
+        },
+        "tools_shape": {
+          "type": "list",
+          "length": 9
+        },
+        "tool_types": [
+          "function",
+          "function",
+          "function",
+          "function",
+          "namespace",
+          "function",
+          "function",
+          "function",
+          "web_search"
+        ]
+      },
+      "identity_shapes": {
+        "<id-1>": "uuid-v7",
+        "<id-2>": "uuid-v4",
+        "<id-3>": "uuid-v7",
+        "<id-4>": "uuid-v7"
+      },
+      "identity_timestamps_unix_ms": {
+        "<id-1>": 1794829532233,
+        "<id-3>": 1794829532257,
+        "<id-4>": 1794829532237
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/responses",
+      "header_names": [
+        ":method",
+        ":scheme",
+        ":authority",
+        ":path",
+        "x-codex-beta-features",
+        "x-codex-window-id",
+        "x-codex-turn-metadata",
+        "x-client-request-id",
+        "session-id",
+        "thread-id",
+        "accept",
+        "content-type",
+        "authorization",
+        "originator",
+        "user-agent",
+        "content-length"
+      ],
+      "headers": {
+        "x-codex-beta-features": "remote_compaction_v2",
+        "x-codex-window-id": "<id-5>:0",
+        "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1794829532516,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"agent_name\":\"<redacted-agent-name>\"}",
+        "x-client-request-id": "<id-5>",
+        "session-id": "<id-5>",
+        "thread-id": "<id-5>",
+        "accept": "text/event-stream",
+        "content-type": "application/json",
+        "originator": "codex_exec",
+        "user-agent": "codex_exec/0.169.0 (Debian 12.0.0; x86_64) dumb (codex_exec; 0.169.0)"
+      },
+      "body": {
+        "keys": [
+          "client_metadata",
+          "include",
+          "input",
+          "model",
+          "parallel_tool_calls",
+          "prompt_cache_key",
+          "reasoning",
+          "store",
+          "stream",
+          "tool_choice",
+          "tools"
+        ],
+        "model": "gpt-5.4",
+        "stream": true,
+        "store": false,
+        "parallel_tool_calls": true,
+        "tool_choice": "auto",
+        "reasoning": {
+          "summary": "auto"
+        },
+        "include": [
+          "reasoning.encrypted_content"
+        ],
+        "prompt_cache_key": "<id-5>",
+        "client_metadata_keys": [
+          "root_turn_id",
+          "session_id",
+          "thread_id",
+          "turn_id",
+          "x-codex-installation-id",
+          "x-codex-turn-metadata",
+          "x-codex-window-id"
+        ],
+        "client_metadata": {
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"user\",\"turn_trigger\":\"exec\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1794829532516,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"agent_name\":\"<redacted-agent-name>\"}",
+          "x-codex-installation-id": "<id-2>",
+          "session_id": "<id-5>",
+          "thread_id": "<id-5>",
+          "x-codex-window-id": "<id-5>:0",
+          "turn_id": "<id-6>",
+          "root_turn_id": "<id-6>"
+        },
+        "attribution": [],
+        "input_shape": {
+          "type": "list",
+          "length": 4
+        },
+        "tools_shape": {
+          "type": "list",
+          "length": 9
+        },
+        "tool_types": [
+          "function",
+          "function",
+          "function",
+          "function",
+          "namespace",
+          "function",
+          "function",
+          "function",
+          "web_search"
+        ]
+      },
+      "identity_shapes": {
+        "<id-5>": "uuid-v7",
+        "<id-2>": "uuid-v4",
+        "<id-6>": "uuid-v7",
+        "<id-7>": "uuid-v7"
+      },
+      "identity_timestamps_unix_ms": {
+        "<id-5>": 1794829532484,
+        "<id-6>": 1794829532509,
+        "<id-7>": 1794829532489
+      }
+    }
+  ],
+  "connections": [
+    {
+      "client_hello": {
+        "legacy_version": 771,
+        "cipher_suites": [
+          4866,
+          4865,
+          4867,
+          49196,
+          49195,
+          52393,
+          49200,
+          49199,
+          52392,
+          255
+        ],
+        "extension_order": [
+          43,
+          23,
+          51,
+          13,
+          45,
+          16,
+          5,
+          11,
+          35,
+          10
+        ],
+        "supported_versions": [
+          772,
+          771
+        ],
+        "key_shares": [
+          {
+            "group": 4588,
+            "key_length": 1216
+          },
+          {
+            "group": 29,
+            "key_length": 32
+          }
+        ],
+        "signature_algorithms": [
+          1283,
+          1027,
+          1539,
+          2055,
+          2054,
+          2053,
+          2052,
+          1537,
+          1281,
+          1025,
+          2308,
+          2309,
+          2310
+        ],
+        "alpn_offered": [
+          "h2",
+          "http/1.1"
+        ],
+        "supported_groups": [
+          4588,
+          29,
+          23,
+          24
+        ],
+        "sni_present": false
+      },
+      "negotiated_alpn": "h2",
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "http_version": "HTTP/2",
+      "settings": [
+        [
+          {
+            "id": 2,
+            "value": 0
+          },
+          {
+            "id": 4,
+            "value": 2097152
+          },
+          {
+            "id": 5,
+            "value": 16384
+          },
+          {
+            "id": 6,
+            "value": 16384
+          }
+        ]
+      ],
+      "window_updates": [
+        {
+          "stream_id": 0,
+          "delta": 5177345
+        }
+      ]
+    },
+    {
+      "client_hello": {
+        "legacy_version": 771,
+        "cipher_suites": [
+          4866,
+          4865,
+          4867,
+          49196,
+          49195,
+          52393,
+          49200,
+          49199,
+          52392,
+          255
+        ],
+        "extension_order": [
+          11,
+          10,
+          13,
+          5,
+          43,
+          23,
+          45,
+          16,
+          51,
+          35
+        ],
+        "supported_groups": [
+          4588,
+          29,
+          23,
+          24
+        ],
+        "signature_algorithms": [
+          1283,
+          1027,
+          1539,
+          2055,
+          2054,
+          2053,
+          2052,
+          1537,
+          1281,
+          1025,
+          2308,
+          2309,
+          2310
+        ],
+        "supported_versions": [
+          772,
+          771
+        ],
+        "alpn_offered": [
+          "h2",
+          "http/1.1"
+        ],
+        "key_shares": [
+          {
+            "group": 4588,
+            "key_length": 1216
+          },
+          {
+            "group": 29,
+            "key_length": 32
+          }
+        ],
+        "sni_present": false
+      },
+      "negotiated_alpn": "h2",
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "http_version": "HTTP/2",
+      "settings": [
+        [
+          {
+            "id": 2,
+            "value": 0
+          },
+          {
+            "id": 4,
+            "value": 2097152
+          },
+          {
+            "id": 5,
+            "value": 16384
+          },
+          {
+            "id": 6,
+            "value": 16384
+          }
+        ]
+      ],
+      "window_updates": [
+        {
+          "stream_id": 0,
+          "delta": 5177345
+        }
+      ]
+    }
+  ],
+  "collector_errors": [],
+  "limitations": [
+    "Custom endpoint/API-key local-gateway behavior only; no real upstream validation",
+    "No OAuth/login; no tools executed; no external network",
+    "Body is allowlisted identity projection, not full raw request",
+    "No relay transport measurement in this acquisition stage"
+  ],
+  "projection_notes": [
+    "UUIDv7 timestamps decoded from original captured IDs during offline re-projection; capture time and traffic unchanged. Random bits and raw IDs are not exported."
+  ]
+}

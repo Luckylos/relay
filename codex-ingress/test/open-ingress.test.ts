@@ -91,9 +91,56 @@ describe("open ingress", () => {
       );
 
       const signed = signedHeaders(sentRequest(spy));
-      expect(signed.get("user-agent")).toMatch(/^codex-tui\//);
+      expect(signed.get("user-agent")).toBe("codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)");
       expect(signed.get("originator")).toBe("codex-tui");
       expect(signed.get("user-agent")).not.toContain("curl");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it.each([
+    ["中".repeat(40000), 0],
+    ["中".repeat(512), 63000],
+  ])("keeps the model without overflowing the relay header budget (case %#)", async (model, padding) => {
+    const spy = captureRelay();
+    try {
+      await worker.fetch(new Request("https://w.example/api.openai.com/v1/responses", {
+        method: "POST", headers: { "content-type": "application/json", "x-pad": "x".repeat(padding) },
+        body: JSON.stringify({ model }),
+      }), ENV, context());
+      const request = sentRequest(spy);
+      const turn = signedHeaders(request).get("x-codex-turn-metadata");
+      expect(JSON.parse(turn!)).not.toHaveProperty("model");
+      const body = await request.json() as { model: string; client_metadata: Record<string, string> };
+      expect(body.model).toBe(model);
+      expect(body.client_metadata["x-codex-turn-metadata"]).toBe(turn);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it.each([
+    [4, 7900, true],
+    [8, 8060, false],
+  ] as const)("fits %i caller headers into the 64 KiB relay block", async (count, size, full) => {
+    const spy = captureRelay();
+    try {
+      const headers = new Headers({ "content-type": "application/json" });
+      for (let i = 0; i < count; i++) headers.set("x-padding-" + i, "x".repeat(size));
+      await worker.fetch(new Request("https://w.example/api.openai.com/v1/responses", {
+        method: "POST", headers, body: '{"model":"probe"}',
+      }), ENV, context());
+      const request = sentRequest(spy);
+      const encoded = request.headers.get("x-egress-relay-headers")!;
+      expect(Math.floor(encoded.length * 3 / 4)).toBeLessThanOrEqual(64 * 1024);
+      const signed = signedHeaders(request);
+      for (const [key, value] of headers) expect(signed.get(key)).toBe(value);
+      const turn = signed.get("x-codex-turn-metadata")!;
+      const body = await request.json() as { client_metadata: Record<string, string> };
+      expect(body.client_metadata["x-codex-turn-metadata"]).toBe(turn);
+      expect(JSON.parse(turn).turn_id).toBe(body.client_metadata.turn_id);
+      expect(JSON.parse(turn).model).toBe(full ? "probe" : undefined);
     } finally {
       spy.mockRestore();
     }

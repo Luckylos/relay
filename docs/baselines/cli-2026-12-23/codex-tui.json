@@ -1,0 +1,333 @@
+{
+  "version": "0.180.0",
+  "mode": "interactive TUI, messages submitted via terminal Enter",
+  "scope": "Isolated Debian loopback HTTPS / HTTP2, fake API key, custom Responses provider, WebSockets disabled, synthetic SSE, empty scratch project, gpt-5.4 selected, analytics disabled. Only POST /v1/responses. IDs scoped per run. No real upstream, input, tools, credentials or local agent paths included.",
+  "runs": [
+    [
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "authorization_scheme": "Bearer",
+        "headers": {
+          "x-codex-beta-features": "remote_compaction_v2",
+          "x-codex-window-id": "<id-1>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008223245,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+          "x-client-request-id": "<id-1>",
+          "session-id": "<id-1>",
+          "thread-id": "<id-1>",
+          "accept": "text/event-stream",
+          "content-type": "application/json",
+          "originator": "codex-tui",
+          "user-agent": "codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)",
+          "accept-encoding": "zstd,gzip",
+          "content-length": "42777",
+          "x-codex-exclude": "tools,usage.attribution",
+          "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content"
+        },
+        "body_projection": {
+          "keys": [
+            "client_metadata",
+            "include",
+            "input",
+            "model",
+            "parallel_tool_calls",
+            "prompt_cache_key",
+            "reasoning",
+            "store",
+            "stream",
+            "tool_choice",
+            "tools"
+          ],
+          "model": "gpt-5.4",
+          "stream": true,
+          "store": false,
+          "parallel_tool_calls": true,
+          "tool_choice": "auto",
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "reasoning": {
+            "summary": "auto"
+          },
+          "prompt_cache_key": "<id-1>",
+          "client_metadata": {
+            "root_turn_id": "<id-3>",
+            "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008223245,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+            "thread_id": "<id-1>",
+            "session_id": "<id-1>",
+            "x-codex-window-id": "<id-1>:0",
+            "turn_id": "<id-3>",
+            "x-codex-installation-id": "<id-2>",
+            "originator": "codex-tui"
+          }
+        },
+        "id_shapes": {
+          "<id-1>": "uuid-v7",
+          "<id-2>": "uuid-v4",
+          "<id-3>": "uuid-v7",
+          "<id-4>": "uuid-v7"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "authorization_scheme": "Bearer",
+        "headers": {
+          "x-codex-beta-features": "remote_compaction_v2",
+          "x-codex-window-id": "<id-5>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"thread_title\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008223425,\"analytics_enabled\":false,\"model\":\"gpt-5.4\"}",
+          "x-client-request-id": "<id-5>",
+          "session-id": "<id-5>",
+          "thread-id": "<id-5>",
+          "accept": "text/event-stream",
+          "content-type": "application/json",
+          "originator": "codex-tui",
+          "user-agent": "codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)",
+          "accept-encoding": "zstd,gzip",
+          "content-length": "20722",
+          "x-codex-exclude": "tools,usage.attribution",
+          "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content"
+        },
+        "body_projection": {
+          "keys": [
+            "client_metadata",
+            "include",
+            "input",
+            "model",
+            "parallel_tool_calls",
+            "prompt_cache_key",
+            "reasoning",
+            "store",
+            "stream",
+            "text",
+            "tool_choice",
+            "tools"
+          ],
+          "model": "gpt-5.4",
+          "stream": true,
+          "store": false,
+          "parallel_tool_calls": true,
+          "tool_choice": "auto",
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "reasoning": {
+            "summary": "auto"
+          },
+          "prompt_cache_key": "<id-5>",
+          "client_metadata": {
+            "thread_id": "<id-5>",
+            "root_turn_id": "<id-6>",
+            "turn_id": "<id-6>",
+            "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"thread_title\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008223425,\"analytics_enabled\":false,\"model\":\"gpt-5.4\"}",
+            "x-codex-installation-id": "<id-2>",
+            "x-codex-window-id": "<id-5>:0",
+            "session_id": "<id-5>",
+            "originator": "codex-tui"
+          }
+        },
+        "id_shapes": {
+          "<id-5>": "uuid-v7",
+          "<id-2>": "uuid-v4",
+          "<id-6>": "uuid-v7",
+          "<id-7>": "uuid-v7"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "authorization_scheme": "Bearer",
+        "headers": {
+          "x-codex-beta-features": "remote_compaction_v2",
+          "x-codex-window-id": "<id-1>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-8>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-8>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008225395,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+          "x-client-request-id": "<id-1>",
+          "session-id": "<id-1>",
+          "thread-id": "<id-1>",
+          "accept": "text/event-stream",
+          "content-type": "application/json",
+          "originator": "codex-tui",
+          "user-agent": "codex-tui/0.180.0 (Debian 12.0.0; x86_64) xterm-256color (codex-tui; 0.180.0)",
+          "accept-encoding": "zstd,gzip",
+          "content-length": "43085",
+          "x-codex-exclude": "tools,usage.attribution",
+          "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content"
+        },
+        "body_projection": {
+          "keys": [
+            "client_metadata",
+            "include",
+            "input",
+            "model",
+            "parallel_tool_calls",
+            "prompt_cache_key",
+            "reasoning",
+            "store",
+            "stream",
+            "tool_choice",
+            "tools"
+          ],
+          "model": "gpt-5.4",
+          "stream": true,
+          "store": false,
+          "parallel_tool_calls": true,
+          "tool_choice": "auto",
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "reasoning": {
+            "summary": "auto"
+          },
+          "prompt_cache_key": "<id-1>",
+          "client_metadata": {
+            "session_id": "<id-1>",
+            "thread_id": "<id-1>",
+            "x-codex-installation-id": "<id-2>",
+            "x-codex-window-id": "<id-1>:0",
+            "root_turn_id": "<id-8>",
+            "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-8>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-8>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008225395,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+            "turn_id": "<id-8>",
+            "originator": "codex-tui"
+          }
+        },
+        "id_shapes": {
+          "<id-1>": "uuid-v7",
+          "<id-2>": "uuid-v4",
+          "<id-8>": "uuid-v7",
+          "<id-4>": "uuid-v7"
+        }
+      }
+    ],
+    [
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "authorization_scheme": "Bearer",
+        "headers": {
+          "x-codex-beta-features": "remote_compaction_v2",
+          "x-codex-window-id": "<id-1>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008196145,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+          "x-client-request-id": "<id-1>",
+          "session-id": "<id-1>",
+          "thread-id": "<id-1>",
+          "accept": "text/event-stream",
+          "content-type": "application/json",
+          "originator": "codex-tui",
+          "user-agent": "codex-tui/0.180.0 (Debian 12.0.0; x86_64) tmux-256color (codex-tui; 0.180.0)",
+          "accept-encoding": "zstd,gzip",
+          "content-length": "42777",
+          "x-codex-exclude": "tools,usage.attribution",
+          "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content"
+        },
+        "body_projection": {
+          "keys": [
+            "client_metadata",
+            "include",
+            "input",
+            "model",
+            "parallel_tool_calls",
+            "prompt_cache_key",
+            "reasoning",
+            "store",
+            "stream",
+            "tool_choice",
+            "tools"
+          ],
+          "model": "gpt-5.4",
+          "stream": true,
+          "store": false,
+          "parallel_tool_calls": true,
+          "tool_choice": "auto",
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "reasoning": {
+            "summary": "auto"
+          },
+          "prompt_cache_key": "<id-1>",
+          "client_metadata": {
+            "x-codex-window-id": "<id-1>:0",
+            "session_id": "<id-1>",
+            "thread_id": "<id-1>",
+            "root_turn_id": "<id-3>",
+            "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-1>\",\"thread_id\":\"<id-1>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-3>\",\"window_id\":\"<id-1>:0\",\"window_number\":0,\"context_window_id\":\"<id-4>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-3>\",\"thread_source\":\"user\",\"turn_trigger\":\"user\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"workspace-write\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008196145,\"analytics_enabled\":false,\"model\":\"gpt-5.4\",\"workspace_kind\":\"projectless\"}",
+            "turn_id": "<id-3>",
+            "x-codex-installation-id": "<id-2>",
+            "originator": "codex-tui"
+          }
+        },
+        "id_shapes": {
+          "<id-1>": "uuid-v7",
+          "<id-2>": "uuid-v4",
+          "<id-3>": "uuid-v7",
+          "<id-4>": "uuid-v7"
+        }
+      },
+      {
+        "method": "POST",
+        "path": "/v1/responses",
+        "authorization_scheme": "Bearer",
+        "headers": {
+          "x-codex-beta-features": "remote_compaction_v2",
+          "x-codex-window-id": "<id-5>:0",
+          "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"thread_title\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008196324,\"analytics_enabled\":false,\"model\":\"gpt-5.4\"}",
+          "x-client-request-id": "<id-5>",
+          "session-id": "<id-5>",
+          "thread-id": "<id-5>",
+          "accept": "text/event-stream",
+          "content-type": "application/json",
+          "originator": "codex-tui",
+          "user-agent": "codex-tui/0.180.0 (Debian 12.0.0; x86_64) tmux-256color (codex-tui; 0.180.0)",
+          "accept-encoding": "zstd,gzip",
+          "content-length": "20722",
+          "x-codex-exclude": "tools,usage.attribution",
+          "x-codex-exclude-stream-fields": "delta.sequence_number,reasoning.added.encrypted_content"
+        },
+        "body_projection": {
+          "keys": [
+            "client_metadata",
+            "include",
+            "input",
+            "model",
+            "parallel_tool_calls",
+            "prompt_cache_key",
+            "reasoning",
+            "store",
+            "stream",
+            "text",
+            "tool_choice",
+            "tools"
+          ],
+          "model": "gpt-5.4",
+          "stream": true,
+          "store": false,
+          "parallel_tool_calls": true,
+          "tool_choice": "auto",
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "reasoning": {
+            "summary": "auto"
+          },
+          "prompt_cache_key": "<id-5>",
+          "client_metadata": {
+            "x-codex-installation-id": "<id-2>",
+            "session_id": "<id-5>",
+            "x-codex-window-id": "<id-5>:0",
+            "turn_id": "<id-6>",
+            "root_turn_id": "<id-6>",
+            "thread_id": "<id-5>",
+            "x-codex-turn-metadata": "{\"installation_id\":\"<id-2>\",\"session_id\":\"<id-5>\",\"thread_id\":\"<id-5>\",\"agent_name\":\"<redacted-agent-name>\",\"turn_id\":\"<id-6>\",\"window_id\":\"<id-5>:0\",\"window_number\":0,\"context_window_id\":\"<id-7>\",\"request_kind\":\"turn\",\"history_initialization\":\"new\",\"root_turn_id\":\"<id-6>\",\"thread_source\":\"thread_title\",\"sandbox\":\"seccomp\",\"sandbox_mode\":\"read-only\",\"auto_review_enabled\":false,\"node_repl_auto_review_required\":false,\"node_repl_disabled\":false,\"turn_started_at_unix_ms\":1798008196324,\"analytics_enabled\":false,\"model\":\"gpt-5.4\"}",
+            "originator": "codex-tui"
+          }
+        },
+        "id_shapes": {
+          "<id-5>": "uuid-v7",
+          "<id-2>": "uuid-v4",
+          "<id-6>": "uuid-v7",
+          "<id-7>": "uuid-v7"
+        }
+      }
+    ]
+  ]
+}

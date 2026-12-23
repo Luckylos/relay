@@ -1,0 +1,479 @@
+{
+  "schema_version": 1,
+  "client": "claude",
+  "version": "2.1.325",
+  "binary_path": "/root/.local/share/claude/versions/2.1.325",
+  "binary_sha256": "0dc4f4a9a165fc60746d7ae8489712e5fc352f1e7ad4eb22e7141bd0812eb0cf",
+  "platform": {
+    "system": "Linux",
+    "machine": "x86_64",
+    "kernel": "6.1.0-55-amd64",
+    "libc": [
+      "glibc",
+      "2.36"
+    ]
+  },
+  "collected_at_utc": "2026-11-16T11:26:56.735372+00:00",
+  "evidence": "controlled-runtime-capture",
+  "mode": "local-gateway",
+  "scenario": "default",
+  "response_mode": "sse",
+  "authentication": "explicit synthetic API key; no OAuth/subscription identity",
+  "isolation": {
+    "new_user_net_namespace": true,
+    "interfaces": [
+      "lo"
+    ],
+    "routes": [],
+    "empty_environment": true,
+    "synthetic_cwd": true,
+    "fake_credentials": true
+  },
+  "tls_conditions": {
+    "endpoint": "https://127.0.0.1:<ephemeral-port>",
+    "sni": "IP literal; no SNI expected",
+    "server": "Python 3.11.2 / OpenSSL 3.0.22 25 Aug 2026",
+    "server_alpn": [
+      "h2",
+      "http/1.1"
+    ],
+    "private_ca_sha256": "d5012abdc742f8399c79669c8df2ae587cac3c08b3245cbc743023da528ec203",
+    "verification_disabled": false,
+    "trust_env": [
+      "SSL_CERT_FILE",
+      "REQUESTS_CA_BUNDLE",
+      "NODE_EXTRA_CA_CERTS"
+    ],
+    "trust_env_correction": "Original collector incorrectly listed CODEX_CA_CERTIFICATE although its clean_environment did not set it. Corrected during resumption; original traffic is unchanged.",
+    "minimum_server_tls": "TLSv1.2",
+    "server_cipher_policy": "Python SSLContext defaults; TLS1.3 enabled"
+  },
+  "launch": {
+    "argv": [
+      "/root/.local/share/claude/versions/2.1.325",
+      "-p",
+      "--no-session-persistence",
+      "--settings",
+      "{}",
+      "--setting-sources",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "{\"mcpServers\":{}}",
+      "--disable-slash-commands",
+      "--tools",
+      "",
+      "--model",
+      "claude-sonnet-4-6",
+      "--output-format",
+      "json",
+      "Reply OFFLINE_OK only. Do not use tools."
+    ],
+    "mode": "print",
+    "stdin": "DEVNULL",
+    "stdout": "pipe/file; not a terminal",
+    "same_scratch_config_across_repeats": true
+  },
+  "runs": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "output_contains_offline_ok": true
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "output_contains_offline_ok": true
+    }
+  ],
+  "exit_code": 0,
+  "timed_out": false,
+  "output_contains_offline_ok": true,
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "header_names": [
+        "accept",
+        "content-type",
+        "user-agent",
+        "x-claude-code-session-id",
+        "x-stainless-arch",
+        "x-stainless-lang",
+        "x-stainless-os",
+        "x-stainless-package-version",
+        "x-stainless-retry-count",
+        "x-stainless-runtime",
+        "x-stainless-runtime-version",
+        "x-stainless-timeout",
+        "anthropic-beta",
+        "anthropic-dangerous-direct-browser-access",
+        "anthropic-version",
+        "x-api-key",
+        "x-app",
+        "connection",
+        "host",
+        "accept-encoding",
+        "content-length"
+      ],
+      "headers": {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "user-agent": "claude-cli/2.1.325 (external, sdk-cli)",
+        "x-claude-code-session-id": "<id-1>",
+        "x-stainless-arch": "x64",
+        "x-stainless-lang": "js",
+        "x-stainless-os": "Linux",
+        "x-stainless-package-version": "0.128.0",
+        "x-stainless-retry-count": "0",
+        "x-stainless-runtime": "node",
+        "x-stainless-runtime-version": "v26.12.1",
+        "x-stainless-timeout": "600",
+        "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,context-management-2025-06-27,thinking-token-count-2026-05-13,effort-2025-11-24",
+        "anthropic-dangerous-direct-browser-access": "true",
+        "anthropic-version": "2023-06-01",
+        "x-app": "cli",
+        "accept-encoding": "gzip, deflate, br, zstd"
+      },
+      "body": {
+        "keys": [
+          "context_management",
+          "max_tokens",
+          "messages",
+          "metadata",
+          "model",
+          "output_config",
+          "stream",
+          "system",
+          "thinking",
+          "tools"
+        ],
+        "model": "claude-sonnet-4-6",
+        "stream": true,
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "omitted"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "metadata": {
+          "keys": [
+            "user_id"
+          ],
+          "user_id": {
+            "device_id": "<id-2>",
+            "account_uuid": "",
+            "session_id": "<id-1>"
+          },
+          "user_id_wire_type": "string"
+        },
+        "attribution": [
+          "x-anthropic-billing-header: cc_version=2.1.325.5b6; cc_entrypoint=sdk-cli;"
+        ],
+        "system_shape": {
+          "type": "list",
+          "length": 3
+        },
+        "messages_shape": {
+          "type": "list",
+          "length": 1
+        },
+        "tools_shape": {
+          "type": "list",
+          "length": 0
+        },
+        "tool_types": []
+      },
+      "identity_shapes": {
+        "<id-1>": "uuid-v4",
+        "<id-2>": "hex64"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/messages?beta=true",
+      "header_names": [
+        "accept",
+        "content-type",
+        "user-agent",
+        "x-claude-code-session-id",
+        "x-stainless-arch",
+        "x-stainless-lang",
+        "x-stainless-os",
+        "x-stainless-package-version",
+        "x-stainless-retry-count",
+        "x-stainless-runtime",
+        "x-stainless-runtime-version",
+        "x-stainless-timeout",
+        "anthropic-beta",
+        "anthropic-dangerous-direct-browser-access",
+        "anthropic-version",
+        "x-api-key",
+        "x-app",
+        "connection",
+        "host",
+        "accept-encoding",
+        "content-length"
+      ],
+      "headers": {
+        "accept": "application/json",
+        "content-type": "application/json",
+        "user-agent": "claude-cli/2.1.325 (external, sdk-cli)",
+        "x-claude-code-session-id": "<id-3>",
+        "x-stainless-arch": "x64",
+        "x-stainless-lang": "js",
+        "x-stainless-os": "Linux",
+        "x-stainless-package-version": "0.128.0",
+        "x-stainless-retry-count": "0",
+        "x-stainless-runtime": "node",
+        "x-stainless-runtime-version": "v26.12.1",
+        "x-stainless-timeout": "600",
+        "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,context-management-2025-06-27,thinking-token-count-2026-05-13,effort-2025-11-24",
+        "anthropic-dangerous-direct-browser-access": "true",
+        "anthropic-version": "2023-06-01",
+        "x-app": "cli",
+        "accept-encoding": "gzip, deflate, br, zstd"
+      },
+      "body": {
+        "keys": [
+          "context_management",
+          "max_tokens",
+          "messages",
+          "metadata",
+          "model",
+          "output_config",
+          "stream",
+          "system",
+          "thinking",
+          "tools"
+        ],
+        "model": "claude-sonnet-4-6",
+        "stream": true,
+        "max_tokens": 32000,
+        "thinking": {
+          "type": "adaptive",
+          "display": "omitted"
+        },
+        "output_config": {
+          "effort": "high"
+        },
+        "context_management": {
+          "edits": [
+            {
+              "type": "clear_thinking_20251015",
+              "keep": "all"
+            }
+          ]
+        },
+        "metadata": {
+          "keys": [
+            "user_id"
+          ],
+          "user_id": {
+            "device_id": "<id-2>",
+            "account_uuid": "",
+            "session_id": "<id-3>"
+          },
+          "user_id_wire_type": "string"
+        },
+        "attribution": [
+          "x-anthropic-billing-header: cc_version=2.1.325.5b6; cc_entrypoint=sdk-cli;"
+        ],
+        "system_shape": {
+          "type": "list",
+          "length": 3
+        },
+        "messages_shape": {
+          "type": "list",
+          "length": 1
+        },
+        "tools_shape": {
+          "type": "list",
+          "length": 0
+        },
+        "tool_types": []
+      },
+      "identity_shapes": {
+        "<id-3>": "uuid-v4",
+        "<id-2>": "hex64"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "client_hello": {
+        "legacy_version": 771,
+        "cipher_suites": [
+          4865,
+          4866,
+          4867,
+          49195,
+          49199,
+          49196,
+          49200,
+          52393,
+          52392,
+          49161,
+          49171,
+          49162,
+          49172,
+          156,
+          157,
+          47,
+          53
+        ],
+        "extension_order": [
+          23,
+          65281,
+          10,
+          11,
+          35,
+          16,
+          5,
+          13,
+          18,
+          51,
+          45,
+          43
+        ],
+        "supported_groups": [
+          4588,
+          29,
+          23,
+          24
+        ],
+        "alpn_offered": [
+          "http/1.1"
+        ],
+        "signature_algorithms": [
+          1027,
+          2052,
+          1025,
+          1283,
+          2053,
+          1281,
+          2054,
+          1537,
+          2055,
+          1539,
+          513
+        ],
+        "key_shares": [
+          {
+            "group": 4588,
+            "key_length": 1216
+          },
+          {
+            "group": 29,
+            "key_length": 32
+          }
+        ],
+        "supported_versions": [
+          772,
+          771
+        ],
+        "sni_present": false
+      },
+      "negotiated_alpn": "http/1.1",
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "http_version": "HTTP/1.1"
+    },
+    {
+      "client_hello": {
+        "legacy_version": 771,
+        "cipher_suites": [
+          4865,
+          4866,
+          4867,
+          49195,
+          49199,
+          49196,
+          49200,
+          52393,
+          52392,
+          49161,
+          49171,
+          49162,
+          49172,
+          156,
+          157,
+          47,
+          53
+        ],
+        "extension_order": [
+          23,
+          65281,
+          10,
+          11,
+          35,
+          16,
+          5,
+          13,
+          18,
+          51,
+          45,
+          43
+        ],
+        "supported_groups": [
+          4588,
+          29,
+          23,
+          24
+        ],
+        "alpn_offered": [
+          "http/1.1"
+        ],
+        "signature_algorithms": [
+          1027,
+          2052,
+          1025,
+          1283,
+          2053,
+          1281,
+          2054,
+          1537,
+          2055,
+          1539,
+          513
+        ],
+        "key_shares": [
+          {
+            "group": 4588,
+            "key_length": 1216
+          },
+          {
+            "group": 29,
+            "key_length": 32
+          }
+        ],
+        "supported_versions": [
+          772,
+          771
+        ],
+        "sni_present": false
+      },
+      "negotiated_alpn": "http/1.1",
+      "tls_version": "TLSv1.3",
+      "cipher": "TLS_AES_256_GCM_SHA384",
+      "http_version": "HTTP/1.1"
+    }
+  ],
+  "collector_errors": [],
+  "limitations": [
+    "Custom endpoint/API-key local-gateway behavior only; no real upstream validation",
+    "No OAuth/login; no tools executed; no external network",
+    "Body is allowlisted identity projection, not full raw request",
+    "No relay transport measurement in this acquisition stage"
+  ]
+}

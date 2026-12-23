@@ -207,7 +207,7 @@ Content-Type: application/octet-stream
 - 外层方法固定 `POST`，外层 path 固定 `/v1/forward`。
 - 上游 method/target 放在控制头，body 是投影后的原始字节，不使用 JSON/base64 envelope。
 - 所有 base64url 均无 padding。
-- canonical header block 解码后最大 `32768` 字节。
+- canonical header block 解码后最大 `65536` 字节（64 KiB，含每行冒号和换行）。无填充 base64url 编码后最多为 `87382` 字节。此上限适用于更新后的 HK relay，旧部署可能仍为 32 KiB。
 - header 名小写、去重、ASCII 升序；每行格式为 `<name>:<normalized-value>\n`。
 - Relay 只向上游转发该 block 中的 headers。Cloudflare 自动增加、删除或改写的外层 headers 一律不参与业务转发。
 - `host`、`content-length`、hop-by-hop、平台来源头及控制头不得进入 canonical header block。

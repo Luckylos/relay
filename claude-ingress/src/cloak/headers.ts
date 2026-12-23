@@ -101,6 +101,7 @@ export function buildCloakHeaders(
   profile: CloakProfile,
   betaHeader: string | null,
   endpoint: ClaudeEndpoint = "messages",
+  sessionId?: string,
 ): Headers {
   const output = new Headers();
   for (const [name, value] of incoming) {
@@ -113,6 +114,9 @@ export function buildCloakHeaders(
   output.set("User-Agent", cloakUserAgent(profile));
   output.set("anthropic-version", profile.anthropicVersion);
   output.set("x-app", "cli");
+  if (sessionId !== undefined) {
+    output.set("x-claude-code-session-id", sessionId);
+  }
   output.set("X-Stainless-Lang", "js");
   output.set("X-Stainless-Package-Version", profile.sdkVersion);
   output.set("X-Stainless-OS", profile.os);
