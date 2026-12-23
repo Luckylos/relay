@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "client": "Claude Code",
+  "version": "2.1.357",
+  "captured_at_utc": "2026-12-23T09:46:03.715990+00:00",
+  "evidence": "two successful local-gateway SDK CLI captures",
+  "binary_sha256": "13a0a73b1ffac5dd027d6ae91715fe2d23f5c64d6a48ddf70b7012f9ece5dc62",
+  "conditions": {
+    "local_tls_collector": true,
+    "synthetic_api_key": true,
+    "oauth_or_subscription_identity": false,
+    "external_network": false,
+    "tools_executed": false,
+    "requests": 2,
+    "connections": 2,
+    "exit_code": 0,
+    "timed_out": false
+  },
+  "headers": {
+    "user-agent": "claude-cli/2.1.357 (external, sdk-cli)",
+    "x-stainless-lang": "js",
+    "x-stainless-package-version": "0.128.0",
+    "x-stainless-runtime": "node",
+    "x-stainless-runtime-version": "v26.12.1",
+    "x-stainless-os": "Linux",
+    "x-stainless-arch": "x64",
+    "x-app": "cli",
+    "anthropic-version": "2023-06-01",
+    "anthropic-beta": "claude-code-20250219,interleaved-thinking-2025-05-14,context-management-2025-06-27,thinking-token-count-2026-05-13,effort-2025-11-24"
+  },
+  "body_shape": {
+    "model": "claude-sonnet-4-6",
+    "stream": true,
+    "max_tokens": 32000,
+    "thinking": {
+      "type": "adaptive",
+      "display": "omitted"
+    },
+    "output_config": {
+      "effort": "high"
+    },
+    "context_management": {
+      "edits": [
+        {
+          "type": "clear_thinking_20251015",
+          "keep": "all"
+        }
+      ]
+    },
+    "system_shape": {
+      "type": "list",
+      "length": 3
+    },
+    "messages_shape": {
+      "type": "list",
+      "length": 1
+    },
+    "tools_shape": {
+      "type": "list",
+      "length": 0
+    },
+    "tool_types": [],
+    "attribution": [
+      "x-anthropic-billing-header: cc_version=2.1.357.f4e; cc_entrypoint=sdk-cli;"
+    ],
+    "metadata_keys": [
+      "user_id"
+    ],
+    "user_id_wire_type": "string"
+  },
+  "limitations": [
+    "API-key local-gateway behavior only; not real Anthropic service validation",
+    "No OAuth or subscription identity",
+    "System and message text and metadata identifiers are intentionally omitted",
+    "Does not establish every Claude Code launch mode or environment"
+  ]
+}

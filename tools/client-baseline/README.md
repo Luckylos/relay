@@ -49,6 +49,9 @@ python3 tools/client-baseline/capture.py \
   --scratch /opt/<new-private-haiku-scratch> --client claude --variant haiku --timeout 35
 python3 tools/client-baseline/capture.py \
   --scratch /opt/<new-private-codex-scratch> --client codex --repeat 2 --timeout 40
+python3 tools/client-baseline/capture.py \
+  --scratch /opt/<new-private-claude-scratch> --client claude \
+  --claude-binary /root/.local/share/claude/versions/<version> --repeat 2 --timeout 35
 ```
 
 `--repeat 2` means two CLI processes sharing **only this newly created scratch

@@ -38,10 +38,10 @@ no longer a difference between them either; see Configuration.
 
 ## Claude Code header cloak
 
-The defaults are CLI **2.1.325**, entrypoint **sdk-cli**, SDK **0.128.0**, runtime **v26.12.1**, Linux/x64:
+The defaults follow the two-request local capture of Claude Code **2.1.357**, entrypoint **sdk-cli**, SDK **0.128.0**, runtime **v26.12.1**, Linux/x64. The allowlisted capture is in [the 2026-12-23 baseline](../docs/baselines/cli-2026-12-23/claude-code.json); the earlier 2.1.325 baseline remains historical.
 
 ```text
-claude-cli/2.1.325 (external, sdk-cli)
+claude-cli/2.1.357 (external, sdk-cli)
 ```
 
 UA, the existing Stainless identity fields and API-version headers use the selected profile. `x-app` remains `cli`; Accept, Content-Type, compression and beta processing retain their original logic. Captured values are observations for their scenarios, not a global transport template. See the [CLI capture conditions](../docs/baselines/cli-2026-11-16/README.md).
@@ -53,7 +53,7 @@ Identity keeps the original SHA256 derivation from identity salt and `x-api-key`
 The existing attribution block follows the same profile as the headers:
 
 ```text
-x-anthropic-billing-header: cc_version=2.1.325.<fingerprint>; cc_entrypoint=sdk-cli;
+x-anthropic-billing-header: cc_version=2.1.357.<fingerprint>; cc_entrypoint=sdk-cli;
 ```
 
 The fingerprint uses the original public salt, UTF-16 sampling at offsets 4/7/20 of the first user text, CLI version and SHA256 prefix. For `hi`, the default fingerprint is `ff3`; captures with different input can differ. Attribution keeps its original position, replacement behavior and cache/system handling. `count_tokens` still receives attribution under the original body rules.

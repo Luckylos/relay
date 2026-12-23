@@ -94,7 +94,7 @@ describe("Claude Code cloak", () => {
       await worker.fetch(claudeCodeRequest(), ENV, context());
 
       const signed = signedHeaders(sentRequest(spy));
-      expect(signed.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
+      expect(signed.get("user-agent")).toBe("claude-cli/2.1.357 (external, sdk-cli)");
       expect(signed.get("user-agent")).not.toMatch(/2\.1\.185/);
       expect(signed.get("user-agent")).not.toMatch(/codex/i);
 
@@ -199,7 +199,7 @@ describe("Claude Code cloak", () => {
       expect(relayed.system).toEqual([
         {
           type: "text",
-          text: "x-anthropic-billing-header: cc_version=2.1.325.ff3; cc_entrypoint=sdk-cli;",
+          text: "x-anthropic-billing-header: cc_version=2.1.357.b80; cc_entrypoint=sdk-cli;",
         },
         { type: "text", text: "be terse" },
       ]);

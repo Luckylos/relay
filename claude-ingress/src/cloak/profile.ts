@@ -1,5 +1,5 @@
 /**
- * Default identity headers follow the measured Claude 2.1.325 sdk-cli profile
+ * Default identity headers follow the measured Claude 2.1.357 sdk-cli profile
  * and its embedded SDK 0.128.0/runtime v26.12.1. Capture evidence lives under
  * docs/baselines/cli-2026-11-16 in the parent repository. The existing body
  * attribution uses this same profile; beta and body processing keep their
@@ -58,7 +58,7 @@ export interface CloakProfile {
  * release, which is why it is not bumped alongside the others.
  */
 export const DEFAULT_CLOAK_PROFILE: CloakProfile = {
-  cliVersion: "2.1.325",
+  cliVersion: "2.1.357",
   sdkVersion: "0.128.0",
   runtimeVersion: "v26.12.1",
   os: "Linux",

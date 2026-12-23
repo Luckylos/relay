@@ -1,5 +1,7 @@
 # CLI identity acquisition — 2026-11-16 UTC
 
+> This folder records the historical Claude Code 2.1.325 and Codex exec 0.169.0 captures. The newer Claude Code 2.1.357 local-gateway capture is [here](../cli-2026-12-23/claude-code.json); Claude defaults now follow that capture.
+
 > **实施范围修正（2026-11-17）。** 本文采集数据和场景观察保留不变；观测到的 CLI 组合用于确定默认身份头，不构成本地路由、认证、model、stream、tools 或 body 准入规则。凡下文将采集子集推导为 strict projection 或 scoped identity 实施要求的结论，均由 [Codex 当前说明](../../../codex-ingress/README.md)和 [Claude 当前说明](../../../claude-ingress/README.md) 取代。
 
 ## Status and scope

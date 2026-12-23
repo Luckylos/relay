@@ -107,6 +107,15 @@ def test_h2_settings_windows_and_request_are_observed_not_invented():
     assert any(isinstance(event,h2.events.StreamEnded) for event in events)
 
 
+def test_claude_command_uses_explicit_binary_override():
+    binary = '/root/.local/share/claude/versions/2.1.357'
+    cmd = capture.cli_command('claude','https://127.0.0.1:12345','default',binary=binary)
+    assert cmd[0] == binary
+    assert '--no-session-persistence' in cmd
+    assert '--setting-sources' in cmd
+    assert cmd[-1] == 'Reply OFFLINE_OK only. Do not use tools.'
+
+
 def test_codex_command_uses_explicit_non_reserved_provider():
     # Runtime acceptance is established separately by the CLI fixture.
     cmd=capture.cli_command('codex','https://127.0.0.1:12345','default')
@@ -176,6 +185,20 @@ def test_automatic_inside_bootstrap_uses_clean_env_and_synthetic_cwd(monkeypatch
     with pytest.raises(RuntimeError,match='must be empty'):
         capture.prepare_scratch(root)
 
+
+def test_claude_2_1_357_baseline_records_allowlisted_capture():
+    baseline = Path(__file__).resolve().parents[2]/'docs/baselines/cli-2026-12-23/claude-code.json'
+    capture = json.loads(baseline.read_text())
+    assert capture['client'] == 'Claude Code'
+    assert capture['version'] == '2.1.357'
+    assert capture['conditions']['requests'] == capture['conditions']['connections'] == 2
+    assert capture['conditions']['exit_code'] == 0 and not capture['conditions']['timed_out']
+    assert capture['headers']['user-agent'] == 'claude-cli/2.1.357 (external, sdk-cli)'
+    assert capture['headers']['x-stainless-package-version'] == '0.128.0'
+    assert capture['headers']['x-stainless-runtime-version'] == 'v26.12.1'
+    assert 'effort-2025-11-24' in capture['headers']['anthropic-beta']
+    assert 'user_id' not in capture['body_shape']
+    assert all(key not in capture for key in ('raw_body', 'messages', 'system', 'credentials'))
 
 def test_runtime_baseline_fixtures_preserve_measured_identity_conditions():
     baseline = Path(__file__).resolve().parents[2]/'docs/baselines/cli-2026-11-16'

@@ -361,7 +361,7 @@ class Sink:
             tls.sendall(h.data_to_send())
 
 
-def cli_command(client, url, variant):
+def cli_command(client, url, variant, binary=None):
     if client == 'codex':
         return ['/usr/bin/codex','exec','--skip-git-repo-check','--ephemeral','--ignore-user-config','--ignore-rules',
                 '-c','check_for_update_on_startup=false','-c','analytics.enabled=false','-c','feedback.enabled=false',
@@ -369,7 +369,7 @@ def cli_command(client, url, variant):
                 '-c','model_providers.offline-baseline={name="Offline baseline",base_url="'+url+'/v1",env_key="OPENAI_API_KEY",wire_api="responses",supports_websockets=false}',
                 '-m','gpt-5.4','--json',
                 'Reply OFFLINE_OK only. Do not use tools.']
-    args = [str(CLAUDE),'-p','--no-session-persistence','--settings','{}','--setting-sources','',
+    args = [str(binary or CLAUDE),'-p','--no-session-persistence','--settings','{}','--setting-sources','',
             '--strict-mcp-config','--mcp-config','{"mcpServers":{}}','--disable-slash-commands','--tools','',
             '--model', 'claude-haiku-4-5-20251001' if variant == 'haiku' else 'claude-sonnet-4-6', '--output-format','json']
     return args+['Reply OFFLINE_OK only. Do not use tools.']
@@ -393,7 +393,7 @@ def inside(args):
     env['ANTHROPIC_BASE_URL']=url
     env['OPENAI_BASE_URL']=url+'/v1'
     env['CODEX_CA_CERTIFICATE']=str(root/'ca.pem')
-    cmd=cli_command(args.client,url,args.variant)
+    cmd=cli_command(args.client,url,args.variant,args.claude_binary)
     (root/'command.json').write_text(json.dumps(cmd,indent=2))
     runs=[]
     for run_index in range(args.repeat):
@@ -412,8 +412,8 @@ def inside(args):
                      'request_indices':list(range(first_request,len(sink.requests))),
                      'connection_indices':list(range(first_connection,len(sink.connections)))})
     time.sleep(.5); sink.stop=True; sink.thread.join(timeout=2)
-    binary = CODEX if args.client=='codex' else CLAUDE
-    manifest={'schema_version':1,'client':args.client,'version':'0.169.0' if args.client=='codex' else '2.1.325',
+    binary = CODEX if args.client=='codex' else Path(args.claude_binary)
+    manifest={'schema_version':1,'client':args.client,'version':'0.169.0' if args.client=='codex' else binary.name,
               'binary_path':str(binary),'binary_sha256':hashlib.sha256(binary.read_bytes()).hexdigest(),
               'platform':{'system':platform.system(),'machine':platform.machine(),'kernel':platform.release(),'libc':platform.libc_ver()},
               'collected_at_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
@@ -437,6 +437,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--scratch',required=True,help='new directory below /opt, outside repository')
     parser.add_argument('--client',choices=['codex','claude'],required=True)
+    parser.add_argument('--claude-binary',default=str(CLAUDE),help='Claude native binary; defaults to the pinned baseline')
     parser.add_argument('--mode',choices=['error','sse'],default='sse')
     parser.add_argument('--variant',choices=['default','haiku'],default='default')
     parser.add_argument('--alpn',default='h2,http/1.1')

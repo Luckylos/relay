@@ -80,7 +80,7 @@ const MESSAGES = [{ role: "user", content: "hi" }];
  * the fingerprint is the same one an empty opener produces.
  */
 const MESSAGES_ATTRIBUTION =
-  "x-anthropic-billing-header: cc_version=2.1.325.ff3; cc_entrypoint=sdk-cli;";
+  "x-anthropic-billing-header: cc_version=2.1.357.b80; cc_entrypoint=sdk-cli;";
 
 /** The block, as it appears once written into `system`. */
 function attributionBlock(text: string = MESSAGES_ATTRIBUTION) {
@@ -89,11 +89,11 @@ function attributionBlock(text: string = MESSAGES_ATTRIBUTION) {
 
 describe("profile", () => {
   it("pins the captured sdk-cli mode and embedded SDK versions", () => {
-    expect(DEFAULT_CLOAK_PROFILE.cliVersion).toBe("2.1.325");
+    expect(DEFAULT_CLOAK_PROFILE.cliVersion).toBe("2.1.357");
     expect(DEFAULT_CLOAK_PROFILE.sdkVersion).toBe("0.128.0");
     expect(DEFAULT_CLOAK_PROFILE.runtimeVersion).toBe("v26.12.1");
     expect(cloakUserAgent(DEFAULT_CLOAK_PROFILE)).toBe(
-      "claude-cli/2.1.325 (external, sdk-cli)",
+      "claude-cli/2.1.357 (external, sdk-cli)",
     );
   });
 
@@ -502,6 +502,16 @@ describe("attribution", () => {
 });
 
 describe("body handling", () => {
+  it("matches the captured 2.1.357 attribution for its synthetic opener", async () => {
+    const body = decode((await shape({
+      model: "claude-sonnet-4-6",
+      messages: [{ role: "user", content: "Reply OFFLINE_OK only. Do not use tools." }],
+    })).body);
+    expect((body.system as Array<{ text?: string }>)[0]?.text).toBe(
+      "x-anthropic-billing-header: cc_version=2.1.357.f4e; cc_entrypoint=sdk-cli;",
+    );
+  });
+
   it("leads the caller's system array with the attribution block", async () => {
     // The block is what admits the request: without it the upstream refuses
     // before a model is reached, observed as 503 on an otherwise correct
@@ -616,7 +626,7 @@ describe("body handling", () => {
       (payload.system as Record<string, unknown>[])[0]?.text;
 
     expect(lead(first)).toBe(
-      "x-anthropic-billing-header: cc_version=2.1.325.75e; cc_entrypoint=sdk-cli;",
+      "x-anthropic-billing-header: cc_version=2.1.357.925; cc_entrypoint=sdk-cli;",
     );
     expect(lead(later)).toBe(lead(first));
   });
@@ -831,7 +841,7 @@ describe("cloak headers", () => {
   it("writes the full Stainless set", () => {
     const headers = build({});
 
-    expect(headers.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
+    expect(headers.get("user-agent")).toBe("claude-cli/2.1.357 (external, sdk-cli)");
     expect(headers.get("x-stainless-lang")).toBe("js");
     expect(headers.get("x-stainless-runtime")).toBe("node");
     expect(headers.get("x-stainless-runtime-version")).toBe("v26.12.1");
@@ -884,7 +894,7 @@ describe("cloak headers", () => {
       "x-stainless-os": "MacOS",
     });
 
-    expect(headers.get("user-agent")).toBe("claude-cli/2.1.325 (external, sdk-cli)");
+    expect(headers.get("user-agent")).toBe("claude-cli/2.1.357 (external, sdk-cli)");
     expect(headers.get("x-stainless-package-version")).toBe("0.128.0");
     expect(headers.get("x-stainless-os")).toBe("Linux");
   });
@@ -977,7 +987,7 @@ describe("Cloudflare header leakage", () => {
 
 describe("projectClaudeRequest", () => {
   it.each([
-    [{}, "2.1.325", "0.128.0", "v26.12.1", "ff3"],
+    [{}, "2.1.357", "0.128.0", "v26.12.1", "b80"],
     [{ CLAUDE_CLOAK_CLI_VERSION: " 2.1.777 ", CLAUDE_CLOAK_SDK_VERSION: " 0.999.0 ", CLAUDE_CLOAK_RUNTIME_VERSION: " v26.99.0 " }, "2.1.777", "0.999.0", "v26.99.0", "7fa"],
   ] as const)("shares profile and derived session with the final messages body: %s", async (env, cli, sdk, runtime, fingerprint) => {
     const body = { model: "custom-model", stream: false, messages: MESSAGES };
