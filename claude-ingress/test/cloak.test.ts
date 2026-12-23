@@ -489,6 +489,17 @@ describe("attribution", () => {
     expect(applied).toEqual([attributionBlock(), { type: "text", text: "keep me" }]);
   });
 
+  it("keeps cache boundaries and instructions after a whitespace-prefixed attribution", () => {
+    const block = {
+      type: "text",
+      cache_control: { type: "ephemeral" },
+      text: " \n\t" + MESSAGES_ATTRIBUTION + "\r\n  keep me\nnext line",
+    };
+    const once = applyAttribution([block], MESSAGES_ATTRIBUTION);
+    expect(once).toEqual([attributionBlock(), { ...block, text: "  keep me\nnext line" }]);
+    expect(applyAttribution(once, MESSAGES_ATTRIBUTION)).toEqual(once);
+  });
+
   it("drops a blank string system rather than promoting an empty block", () => {
     expect(applyAttribution("   ", MESSAGES_ATTRIBUTION)).toEqual([attributionBlock()]);
   });
@@ -502,6 +513,37 @@ describe("attribution", () => {
 });
 
 describe("body handling", () => {
+  it("preserves instructions after an inline attribution line", async () => {
+    const system = [{ type: "text", text: "x-anthropic-billing-header: cc_version=old.abc; cc_entrypoint=sdk-cli;\nKeep this instruction" }];
+    const body = decode((await shape({ model: "claude-sonnet-4-6", system, messages: MESSAGES })).body);
+    expect(body.system).toEqual([
+      attributionBlock(),
+      { type: "text", text: "Keep this instruction" },
+    ]);
+  });
+
+  it("preserves an unsafe integer in the request body", async () => {
+    const raw = new TextEncoder().encode('{"value":{},"stringify":true,"model":"claude-sonnet-4-6","messages":[{"role":"user","content":"hi"}],"tools":[{"name":"lookup","input_schema":{"type":"object","properties":{"id":{"type":"integer","example":9007199254740993}}}}]}');
+    const projected = await transformBody(raw, { endpoint: "messages", identity: IDENTITY, profile: DEFAULT_CLOAK_PROFILE, contentType: "application/json" });
+    const text = new TextDecoder().decode(projected.body);
+    expect(text).toContain('"example":9007199254740993');
+    expect(JSON.parse(text)).toMatchObject({ value: {}, stringify: true, system: [attributionBlock()] });
+  });
+
+  it("recognizes adaptive thinking and nested effort capabilities", async () => {
+    const result = await shape({
+      model: "claude-sonnet-4-6",
+      thinking: { type: "adaptive" },
+      output_config: { effort: "high" },
+      messages: MESSAGES,
+    });
+    expect(result.capabilities.hasThinking).toBe(true);
+    expect(result.capabilities.hasEffort).toBe(true);
+    const beta = buildBetaHeader(null, result.capabilities, "messages");
+    expect(beta).toContain("interleaved-thinking-2025-05-14");
+    expect(beta).toContain("effort-2025-11-24");
+  });
+
   it("matches the captured 2.1.357 attribution for its synthetic opener", async () => {
     const body = decode((await shape({
       model: "claude-sonnet-4-6",

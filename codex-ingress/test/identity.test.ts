@@ -11,6 +11,7 @@ import {
   IDENTITY_HEADERS,
   ResolvedIdentity,
   projectIdentity,
+  projectRequest,
   resolveIdentity,
   uuidv7,
 } from "../src/identity";
@@ -35,6 +36,50 @@ function deterministicIdentity(incoming: Headers = new Headers()) {
     now: () => 1700000000000,
   });
 }
+
+describe("identity projection data safety", () => {
+  it("preserves unsafe integers when adding client metadata", () => {
+    const identity = deterministicIdentity();
+    const raw = new TextEncoder().encode('{"value":9007199254740993}');
+    const projected = identity.ensureBodyMetadata("application/json", raw);
+    expect(new TextDecoder().decode(projected)).toContain("9007199254740993");
+  });
+
+  it.each([
+    ["{}", '{"workspace":"QA  Team"}', '{"workspace":"QA Team"}'],
+    ['{"model":"QA  Team"}', "", "QA Team"],
+    ['{"client_metadata":{"x-codex-turn-metadata":"body"}}', "caller  header", "caller header"],
+    ['{"client_metadata":{"x-codex-turn-metadata":"  body  value  "}}', "", "body value"],
+  ])("shares the canonical turn for %s", (raw, header, expected) => {
+    const incoming = new Headers({ "content-type": "application/json" });
+    if (header) incoming.set("x-codex-turn-metadata", header);
+    const result = projectRequest(deterministicIdentity(incoming), incoming, new TextEncoder().encode(raw));
+    const turn = result.headers.get("x-codex-turn-metadata");
+    expect(turn).toContain(expected);
+    expect(JSON.parse(new TextDecoder().decode(result.body)).client_metadata["x-codex-turn-metadata"]).toBe(turn);
+  });
+
+  it.each(["bad\nheader", "非ASCII", "x".repeat(66000)])("keeps unsafe or oversized body values out of headers", (value) => {
+    const incoming = new Headers({ "content-type": "application/json" });
+    const raw = JSON.stringify({ client_metadata: { "x-codex-turn-metadata": value, other: true } });
+    const result = projectRequest(deterministicIdentity(incoming), incoming, new TextEncoder().encode(raw));
+    const turn = result.headers.get("x-codex-turn-metadata");
+    expect(turn).not.toBe(value);
+    expect(JSON.parse(new TextDecoder().decode(result.body)).client_metadata).toEqual({
+      "x-codex-turn-metadata": turn, other: true,
+    });
+  });
+
+  it("keeps caller keys and values separate from integer literals", () => {
+    const raw = String.raw`{"value":{},"stringify":true,"\u005f_relay_raw_integer_0__":"\u005f_relay_raw_integer_0__","ids":[9007199254740993,-9007199254740995]}`;
+    const result = deterministicIdentity().ensureBodyMetadata("application/json", new TextEncoder().encode(raw));
+    const text = new TextDecoder().decode(result);
+    expect(text).toContain('"ids":[9007199254740993,-9007199254740995]');
+    expect(JSON.parse(text)).toMatchObject({
+      value: {}, stringify: true, __relay_raw_integer_0__: "__relay_raw_integer_0__", client_metadata: expect.any(Object),
+    });
+  });
+});
 
 describe("identity configuration", () => {
   it("keeps operator overrides and empty fallback without trimming", () => {

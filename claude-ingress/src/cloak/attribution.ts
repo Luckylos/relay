@@ -180,9 +180,14 @@ function normalizeSystem(system: unknown): unknown[] {
  * pass removes and rewrites identically.
  */
 export function applyAttribution(system: unknown, attribution: string): unknown[] {
-  const blocks = normalizeSystem(system).filter(
-    (block) => !(isObject(block) && isAttributionText(block.text)),
-  );
+  const blocks = normalizeSystem(system).flatMap((block) => {
+    if (!isObject(block) || !isAttributionText(block.text)) return [block];
+    const text = (block.text as string).trimStart();
+    const lineEnd = /\r\n?|\n/.exec(text);
+    if (!lineEnd) return [];
+    const remainder = text.slice(lineEnd.index + lineEnd[0].length);
+    return remainder ? [{ ...block, text: remainder }] : [];
+  });
 
   return [{ type: "text", text: attribution }, ...blocks];
 }

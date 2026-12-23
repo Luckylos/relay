@@ -1,3 +1,5 @@
+import { isObject, parseBodyObject } from "./json";
+import { normalizeHeaderValue } from "./relay/protocol";
 import type { IdentityConfig } from "./config";
 
 export const IDENTITY_HEADERS = [
@@ -91,23 +93,34 @@ export class ResolvedIdentity {
       return { body };
     }
 
-    let value: unknown;
+    let object;
     try {
-      value = JSON.parse(new TextDecoder().decode(body));
+      object = parseBodyObject(new TextDecoder().decode(body));
     } catch {
       return { body };
     }
 
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      return { body };
-    }
+    if (!object) return { body };
 
-    const object = value as Record<string, unknown>;
     // Bound only the optional header copy. ASCII escaping costs up to six
     // bytes per UTF-16 unit and the relay caps all canonical headers at 64 KiB.
     const model = typeof object.model === "string" && object.model.length <= 512
       ? object.model : undefined;
     const turnMetadata = this.turnMetadataJson(model, turnBudget);
+    const metadata = object.client_metadata;
+    if (isObject(metadata) && typeof metadata["x-codex-turn-metadata"] === "string") {
+      // An explicit header wins. Only promote a body-only hint if it fits
+      // the remaining budget and can safely travel as an HTTP header.
+      const existing = metadata["x-codex-turn-metadata"];
+      let turn = turnMetadata;
+      if (!this.clientTurnMetadata && existing.length <= Math.min(turnBudget, TURN_BUDGET)
+          && /^[\t\x20-\x7e]+$/.test(existing)) {
+        turn = normalizeHeaderValue(existing) || turn;
+      }
+      if (existing === turn) return { body, turnMetadata: turn };
+      metadata["x-codex-turn-metadata"] = turn;
+      return { body: new TextEncoder().encode(JSON.stringify(object)), turnMetadata: turn };
+    }
     if (Object.prototype.hasOwnProperty.call(object, "client_metadata")) {
       return { body, turnMetadata };
     }
@@ -118,7 +131,7 @@ export class ResolvedIdentity {
 
   turnMetadataJson(model?: string, budget = Infinity): string {
     if (this.clientTurnMetadata) {
-      return this.clientTurnMetadata;
+      return normalizeHeaderValue(this.clientTurnMetadata);
     }
 
     const number = Number(/:(\d+)$/.exec(this.windowId)?.[1]);
@@ -146,12 +159,12 @@ export class ResolvedIdentity {
       ...(this.turnAgentName ? { agent_name: this.turnAgentName } : {}),
       workspace_kind: this.turnWorkspaceKind,
     };
-    const full = toAsciiJson(fields);
+    const full = normalizeHeaderValue(toAsciiJson(fields));
     if (full.length <= budget) return full;
 
     // Keep the original nine core fields when the additional TUI details
     // would overflow the relay block. Never truncate a caller's header.
-    return toAsciiJson({
+    return normalizeHeaderValue(toAsciiJson({
       installation_id: fields.installation_id,
       session_id: fields.session_id,
       thread_id: fields.thread_id,
@@ -161,7 +174,7 @@ export class ResolvedIdentity {
       thread_source: fields.thread_source,
       sandbox: fields.sandbox,
       turn_started_at_unix_ms: fields.turn_started_at_unix_ms,
-    });
+    }));
   }
 
   private clientMetadata(turnMetadata: string): Record<string, unknown> {
@@ -171,7 +184,7 @@ export class ResolvedIdentity {
       // Read only ID hints when filling missing body metadata. Keep the wire string intact.
       let hints: unknown;
       try {
-        hints = JSON.parse(this.clientTurnMetadata);
+        hints = JSON.parse(turnMetadata);
       } catch {
         // Opaque caller values are supported.
       }

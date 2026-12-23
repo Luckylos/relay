@@ -40,7 +40,7 @@
 import { applyAttribution, buildAttributionText } from "./attribution";
 import type { ClaudeEndpoint, RequestCapabilities } from "./beta";
 import { buildUserId, type ClientIdentity } from "./identity";
-import { isObject, type JsonObject } from "./json";
+import { isObject, parseBodyObject, type JsonObject } from "./json";
 import type { CloakProfile } from "./profile";
 
 export interface BodyTransformResult {
@@ -77,14 +77,15 @@ function readCapabilities(body: JsonObject): RequestCapabilities {
     model: typeof body.model === "string" ? body.model : "",
     hasTools: Array.isArray(body.tools) && body.tools.length > 0,
     hasMcpServers: Array.isArray(body.mcp_servers) && body.mcp_servers.length > 0,
-    hasThinking: thinking?.type === "enabled",
+    hasThinking: thinking?.type === "enabled" || thinking?.type === "adaptive",
     // A display surface means the blocks are meant to come back visible, which
     // is what suppresses the redaction beta in beta.ts.
     thinkingDisplay: thinking !== undefined && thinking.display !== undefined,
     hasContextManagement: isObject(body.context_management),
     hasStructuredOutput:
       isObject(body.output_format) || isObject(body.response_format),
-    hasEffort: body.effort !== undefined || body.per_message_effort !== undefined,
+    hasEffort: body.effort !== undefined || body.per_message_effort !== undefined ||
+      (isObject(body.output_config) && body.output_config.effort !== undefined),
     fastMode: body.speed === "fast",
   };
 }
@@ -118,18 +119,16 @@ export async function transformBody(
     return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
 
-  let parsed: unknown;
+  let body;
   try {
-    parsed = JSON.parse(new TextDecoder().decode(raw));
+    body = parseBodyObject(new TextDecoder().decode(raw));
   } catch {
     return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
-
-  if (!isObject(parsed)) {
+  if (!body) {
     return { body: raw, capabilities: inertCapabilities(""), messagesShaped: false };
   }
 
-  const body = parsed;
   const model = typeof body.model === "string" ? body.model : "";
 
   // Only the two endpoints known to carry `system` and `metadata`. Writing

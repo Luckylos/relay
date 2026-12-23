@@ -130,6 +130,7 @@ GATED_ELSEWHERE = _gated_elsewhere()
 PACKAGE_LOCAL: dict[str, dict[str, str]] = {
     "codex-ingress": {
         "src/config.ts": "Codex-only ingress configuration",
+        "src/json.ts": "lossless JSON helper for Codex body projection",
         "src/identity.ts": "projects an identity the Claude ingress must not",
         "test/identity.test.ts": "covers the above",
         "test/open-ingress.test.ts": "Codex ingress admission",
